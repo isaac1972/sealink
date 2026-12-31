@@ -1,0 +1,79 @@
+{% import "_macros.html" as m %}
+<div class="grid">
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">🔋</span> Batterie</h2></div>
+    {% for b in view.batteries %}
+    <div class="kv"><span>{{ b.label }}{% if b.node %} <span class="muted small">({{ b.node }})</span>{% endif %}</span>
+      <span class="{{ m.level_class(b.level) }}">{{ m.num(b.volts, 'V', 2) }}</span></div>
+    {% else %}<p class="empty">Nessuna misura di tensione: collega un partitore o un INA219 a un nodo.</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">💧</span> Sentina</h2>
+      {{ m.badge(view.bilge.level, view.bilge.text) }}</div>
+    {% if view.bilge.wet_nodes %}<p class="small">Galleggianti attivi su: {{ view.bilge.wet_nodes|join(', ') }}</p>{% endif %}
+    <div class="kv"><span>Nodi con galleggianti</span><span>{{ view.bilge.nodes|join(', ') if view.bilge.nodes else '—' }}</span></div>
+    <div class="kv"><span>Avvii pompa (ultime 24 h)</span><span>{{ view.bilge.activations_24h }}</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">🌡️</span> Clima</h2></div>
+    {% for c in view.climate %}
+    <div class="kv"><span>{{ c.node }}</span>
+      <span class="{{ m.level_class(c.level) }}">{{ m.num(c.temp, '°C') }} · {{ m.num(c.humidity, '%', 0) }}</span></div>
+    <div class="kv"><span class="small muted">punto di rugiada · margine</span>
+      <span class="small {{ m.level_class(c.level) }}">{{ m.num(c.dewpoint, '°C') }} · {{ m.num(c.margin, 'K') }}</span></div>
+    {% else %}<p class="empty">Nessun sensore temperatura/umidità (SHT31).</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">🧊</span> Sonde di temperatura</h2></div>
+    {% for p in view.probes %}
+    <div class="kv"><span>{{ p.label }} <span class="muted small">({{ p.node }})</span></span>
+      <span class="{{ m.level_class(p.level) }}">{{ m.num(p.temp, '°C') }}</span></div>
+    {% else %}<p class="empty">Nessuna sonda DS18B20 (serbatoio, vano motore…).</p>{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">📍</span> Posizione</h2>
+      {% if view.position.anchor %}{{ m.badge('ok' if view.position.distance is none or view.position.distance <= state.thresholds.geofence_m else 'crit', 'entro il raggio' if view.position.distance is none or view.position.distance <= state.thresholds.geofence_m else 'fuori raggio') }}
+      {% else %}<span class="small muted">senza ancora</span>{% endif %}</div>
+    {% if view.position.lat is not none %}
+    <div class="kv"><span>Coordinate</span><span>{{ '%.5f'|format(view.position.lat) }}, {{ '%.5f'|format(view.position.lon) }}</span></div>
+    <div class="kv"><span>Satelliti</span><span>{{ view.position.sats|int }}</span></div>
+    {% if view.position.distance is not none %}<div class="kv"><span>Distanza dall'ancora</span><span>{{ m.num(view.position.distance, 'm', 0) }}</span></div>{% endif %}
+    <div class="kv"><span>Rilevata</span><span>{{ m.ago(view.position.ts) }}</span></div>
+    {% else %}<p class="empty">Nessun fix GPS dal gateway.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><span class="icon">⚖️</span> Inclinazione</h2>
+      {{ m.badge(view.tilt.level, 'anomala' if view.tilt.level == 'crit' else 'nella norma') }}</div>
+    <div class="kv"><span>Rollio</span><span>{{ m.num(view.tilt.roll, '°') }}</span></div>
+    <div class="kv"><span>Beccaccio</span><span>{{ m.num(view.tilt.pitch, '°') }}</span></div>
+    {% if view.tilt.anchor_roll is not none %}
+    <div class="kv"><span class="small muted">riferimento ancora</span><span class="small muted">{{ m.num(view.tilt.anchor_roll, '°') }} · {{ m.num(view.tilt.anchor_pitch, '°') }}</span></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-head"><h2><span class="icon">📡</span> Nodi e gateway</h2></div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Nodo</th><th>Stato</th><th>Ultimo contatto</th><th>Batteria</th><th>Segnale</th><th>Sensori</th></tr></thead>
+    <tbody>
+    {% for n in view.nodes %}
+    <tr>
+      <td><strong>{{ n.name }}</strong>{% if n.kind == 'gateway' %} <span class="badge">gateway</span>{% endif %}{% if n.flags %}<div class="small">{% for f in n.flags %}<span class="badge badge-warn">{{ f }}</span> {% endfor %}</div>{% endif %}</td>
+      <td>{% if n.online %}<span class="dot dot-ok"></span>online{% else %}<span class="dot dot-crit"></span>offline{% endif %}</td>
+      <td class="num">{{ m.ago(n.last_seen) }}</td>
+      <td class="num">{{ m.num(n.v_batt_v, 'V', 2) }}</td>
+      <td class="num">{% if n.rssi %}{{ n.rssi }} dBm{% if n.snr_db is not none %} · {{ '%.1f'|format(n.snr_db) }} dB{% endif %}{% elif n.node_id == 0 %}<span class="muted small">Wi-Fi</span>{% else %}—{% endif %}</td>
+      <td class="small muted">{{ n.capabilities|join(', ') or '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="empty">Nessun pacchetto ricevuto finora.</td></tr>{% endfor %}
+  </tbody>
+  </table>
+  </div>
+</div>

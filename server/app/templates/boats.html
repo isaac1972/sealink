@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Le mie barche · boatmon{% endblock %}
+{% block content %}
+<h1>Le mie imbarcazioni</h1>
+{% if boats %}
+<div class="grid">
+  {% for b in boats %}
+  <a class="card boat-card" href="/boats/{{ b.id }}">
+    <div class="card-head">
+      <h2>🛥️ {{ b.name }}</h2>
+      <span class="badge">{{ b.profile_label }}</span>
+    </div>
+    <div class="kv"><span>Stato</span><span>
+      {% if b.worst == 'critical' %}<span class="badge badge-crit">Allarme critico</span>
+      {% elif b.worst == 'warning' %}<span class="badge badge-warn">Attenzione</span>
+      {% elif b.worst == 'ack' %}<span class="badge">Confermato</span>
+      {% elif b.worst == 'ok' %}<span class="badge badge-ok">Tutto ok</span>
+      {% else %}<span class="badge">In attesa di dati</span>{% endif %}
+    </span></div>
+    <div class="kv"><span>Gateway</span><span>{% if b.gateway_online %}<span class="ok">online</span>{% else %}<span class="crit">offline</span>{% endif %}</span></div>
+    <div class="kv"><span>Ultimo contatto</span><span><time data-epoch="{{ b.last_contact or 0 }}" data-ago>{{ b.last_contact|ts }}</time></span></div>
+    {% if b.alerts %}<div class="kv"><span>Allarmi aperti</span><span>{{ b.alerts }}</span></div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <p class="empty">Nessuna imbarcazione associata al tuo account.</p>
+  <p class="hint">Chiedi al proprietario di aggiungerti come membro, oppure crea una barca con:<br>
+  <code>python -m app.cli create-boat --name "Nome barca" --owner la-tua-email</code></p>
+</div>
+{% endif %}
+{% endblock %}

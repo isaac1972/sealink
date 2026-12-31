@@ -1,0 +1,7 @@
+{% import "_macros.html" as m %}
+<ul class="timeline">
+  {% for e in events %}
+  <li><time data-epoch="{{ e.at }}">{{ e.at|ts }}</time>
+      <span>{% if e.node %}<strong>{{ e.node }}</strong> · {% endif %}{{ e.message }}</span></li>
+  {% else %}<li class="empty">Nessun evento registrato finora.</li>{% endfor %}
+</ul>

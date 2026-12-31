@@ -1,0 +1,42 @@
+# boatmon on a small VPS: Caddy (HTTPS, automatic certificates) + the app.
+# Copy .env.example to .env and set DOMAIN and secrets first.
+services:
+  boatmon:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      BOATMON_BASE_URL: https://${DOMAIN}
+      BOATMON_TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      BOATMON_SMTP_URL: ${SMTP_URL:-}
+      BOATMON_EMAIL_FROM: ${EMAIL_FROM:-boatmon@${DOMAIN}}
+      BOATMON_RETENTION_DAYS: ${RETENTION_DAYS:-400}
+    volumes:
+      - boatmon-data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=5).status == 200 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - boatmon
+
+volumes:
+  boatmon-data:
+  caddy-data:
+  caddy-config:

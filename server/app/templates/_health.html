@@ -1,0 +1,14 @@
+{% import "_macros.html" as m %}
+{% set g = view.gateway %}
+{% if g and g.id %}
+<div class="kv"><span>Gateway</span><span><strong>{{ g.name }}</strong> <span class="small muted">{{ g.firmware or 'fw?' }}</span></span></div>
+<div class="kv"><span>Connessione</span><span>{% if g.online %}<span class="ok">online</span>{% else %}<span class="crit">offline da {{ (g.age_s or 0) // 60 }} min</span>{% endif %}</span></div>
+<div class="kv"><span>Alimentazione</span><span>{{ g.charge or '—' }}{% if g.battery_v %} · tampone {{ '%.2f'|format(g.battery_v) }} V{% endif %}</span></div>
+<div class="kv"><span>Wi-Fi (saponetta)</span><span>{% if g.wifi_rssi %}{{ g.wifi_rssi|int }} dBm{% else %}<span class="muted">—</span>{% endif %}</span></div>
+{% if g.count > 1 %}<div class="kv"><span>Gateway provisionati</span><span>{{ g.count }}</span></div>{% endif %}
+{% else %}
+<p class="empty">Nessun gateway: creane uno nelle <a href="/boats/{{ state.id }}/settings?section=gateways">impostazioni</a> e configura il token nel firmware.</p>
+{% endif %}
+<div class="kv"><span>Profilo operativo</span><span>{{ state.profile_label }}</span></div>
+<div class="kv"><span>Soglie attive</span><span class="small muted">gelo {{ state.thresholds.frost_c }} °C · batteria &lt; {{ state.thresholds.battery_low_v }} V · raggio {{ state.thresholds.geofence_m }} m</span></div>
+<div class="kv"><span>Ora server</span><span>{{ m.when(state.server_time) }}</span></div>

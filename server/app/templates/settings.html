@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Impostazioni · {{ state.name }}{% endblock %}
+{% set t = state.thresholds %}
+{% set can_edit = ctx.role in ['owner', 'admin', 'mechanic'] %}
+{% set can_manage = ctx.role in ['owner', 'admin'] %}
+
+{% block content %}
+<div class="spread">
+  <h1>⚙️ {{ state.name }} — impostazioni</h1>
+  <a class="btn btn-secondary btn-sm" href="/boats/{{ state.id }}">← Dashboard</a>
+</div>
+
+{% if ok %}<div class="flash flash-ok">{{ ok }}</div>{% endif %}
+{% if err %}<div class="flash flash-err">{{ err }}</div>{% endif %}
+
+<div class="stack">
+
+<section class="card section" id="profile">
+  <h2>Profilo operativo</h2>
+  <p class="hint">Porto: tutti gli allarmi (posizione, inclinazione, sentina, batterie). Navigazione: niente posizione/inclinazione. Rimessaggio: solo sentina, gelo, batterie.</p>
+  {% if ctx.role in ['owner', 'admin', 'skipper'] %}
+  <form method="post" action="/boats/{{ state.id }}/settings/profile" class="row">
+    <select name="profile" aria-label="Profilo">
+      {% for key, label in [('harbor', 'Porto'), ('navigation', 'Navigazione'), ('storage', 'Rimessaggio')] %}
+      <option value="{{ key }}" {% if state.profile == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Applica</button>
+  </form>
+  {% else %}<p>Profilo attuale: <strong>{{ state.profile_label }}</strong></p>{% endif %}
+</section>
+
+{% if can_edit %}
+<section class="card section" id="thresholds">
+  <h2>Soglie di allarme</h2>
+  <form method="post" action="/boats/{{ state.id }}/settings/thresholds">
+    <div class="form-grid">
+      {% for key, (lo, hi) in editable.items() %}
+      <div class="field">
+        <label for="{{ key }}">{{ help.get(key, key) }}</label>
+        <input type="number" id="{{ key }}" name="{{ key }}" value="{{ t[key] }}" min="{{ lo }}" max="{{ hi }}" step="any" required>
+        <span class="hint">{{ lo }} – {{ hi }} {{ units.get(key, '') }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <h3 class="mt">Regole disattivate</h3>
+    <div class="form-grid">
+      {% for r in rules %}
+      <label class="check"><input type="checkbox" name="rule_{{ r.name }}" value="off" {% if r.name in t.disabled_rules %}checked{% endif %}> {{ r.title }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint mt">Ripetizione notifiche: critico ogni {{ t.cooldown_min.critical }} min, attenzione ogni {{ t.cooldown_min.warning }} min, info ogni {{ t.cooldown_min.info // 60 }} ore.</p>
+    <button class="btn mt" type="submit">Salva soglie</button>
+  </form>
+</section>
+{% endif %}
+
+{% if ctx.role in ['owner', 'admin', 'skipper'] %}
+<section class="card section" id="anchor">
+  <h2>Ancora di posizione e inclinazione</h2>
+  <p class="hint">Con il profilo «Porto» la barca deve restare entro il raggio dall'ancora e mantenere l'inclinazione registrata. Imposta l'ancora con la barca ormeggiata e ferma.</p>
+  {% if state.anchor %}
+  <div class="kv"><span>Posizione</span><span>{{ '%.5f'|format(state.anchor.lat) if state.anchor.lat is not none else '—' }}, {{ '%.5f'|format(state.anchor.lon) if state.anchor.lon is not none else '—' }}</span></div>
+  <div class="kv"><span>Inclinazione (rollio · beccaccio)</span><span>{{ m.num(state.anchor.roll, '°') }} · {{ m.num(state.anchor.pitch, '°') }}</span></div>
+  <div class="kv"><span>Impostata</span><span>{{ m.when(state.anchor.ts) }}</span></div>
+  <div class="kv"><span>Distanza attuale</span><span>{{ m.num(state.distance_from_anchor_m, 'm', 0) }}</span></div>
+  {% else %}<p class="empty">Nessuna ancora impostata: gli allarmi posizione/inclinazione sono inattivi.</p>{% endif %}
+  <form method="post" action="/boats/{{ state.id }}/settings/anchor" class="row mt">
+    <button class="btn" type="submit">Usa posizione e inclinazione attuali</button>
+    <input type="number" name="lat" placeholder="lat (opz.)" step="any" style="max-width:160px" aria-label="latitudine">
+    <input type="number" name="lon" placeholder="lon (opz.)" step="any" style="max-width:160px" aria-label="longitudine">
+  </form>
+  {% if state.anchor %}<form method="post" action="/boats/{{ state.id }}/settings/anchor/clear" class="mt"><button class="btn btn-danger btn-sm" type="submit">Rimuovi ancora</button></form>{% endif %}
+</section>
+{% endif %}
+
+{% if can_edit %}
+<section class="card section" id="nodes">
+  <h2>Nomi dei nodi</h2>
+  <form method="post" action="/boats/{{ state.id }}/settings/nodes/0" class="row">
+    <label for="n0">Gateway</label><input type="text" id="n0" name="name" value="{{ (state.nodes | selectattr('node_id', 'equalto', 0) | first).custom_name if (state.nodes | selectattr('node_id', 'equalto', 0) | list) else '' }}" maxlength="40">
+    <button class="btn btn-sm" type="submit">Salva</button>
+  </form>
+  {% for n in state.nodes if n.node_id != 0 %}
+  <form method="post" action="/boats/{{ state.id }}/settings/nodes/{{ n.node_id }}" class="row mt">
+    <label for="n{{ n.node_id }}">Nodo {{ n.node_id }}</label><input type="text" id="n{{ n.node_id }}" name="name" value="{{ n.custom_name }}" maxlength="40" placeholder="es. Sentina + vano motore">
+    <button class="btn btn-sm" type="submit">Salva</button>
+    <span class="small muted">{{ n.capabilities|join(', ') or 'sensori sconosciuti' }}</span>
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="card section" id="gateways">
+  <h2>Gateway</h2>
+  <p class="hint">Ogni gateway ha un token usato dal firmware per inviare i dati. Il token viene mostrato <strong>una sola volta</strong> alla creazione: copialo in <code>firmware/gateway/gateway-secret.h</code>.</p>
+  {% if new_gateway %}
+  <div class="card" style="background:var(--ok-bg);border-color:var(--ok)">
+    <p><strong>Gateway <code>{{ new_gateway.id }}</code> creato.</strong> URL ingest: <code>{{ ingest_url }}</code></p>
+    <label class="hint" for="tok">Token (copia ora)</label>
+    <textarea id="tok" class="token" rows="3" readonly>{{ new_gateway.token }}</textarea>
+  </div>
+  {% endif %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>ID</th><th>Nome</th><th>Firmware</th><th>Ultimo contatto</th><th></th></tr></thead>
+    <tbody>
+    {% for g in gateways %}
+    <tr><td><code>{{ g.id }}</code></td><td>{{ g.name }}</td><td>{{ g.firmware or '—' }}</td>
+        <td class="num">{{ m.ago(g.last_seen) }}</td>
+        <td class="right"><form method="post" action="/boats/{{ state.id }}/settings/gateways/{{ g.id }}/delete"><button class="btn btn-danger btn-sm" type="submit">Revoca</button></form></td></tr>
+    {% else %}<tr><td colspan="5" class="empty">Nessun gateway.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" action="/boats/{{ state.id }}/settings/gateways" class="row mt">
+    <input type="text" name="name" placeholder="Nome gateway" maxlength="40" required>
+    <button class="btn" type="submit">Crea gateway</button>
+  </form>
+</section>
+
+<section class="card section" id="members">
+  <h2>Membri</h2>
+  <p class="hint">Gli utenti devono già esistere (li crea l'amministratore con <code>python -m app.cli create-user</code>). Proprietario: tutto. Skipper: vista, conferma allarmi, profilo. Meccanico: vista, conferma allarmi, soglie. Ospite: sola lettura.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Utente</th><th>Ruolo</th><th>Email</th><th>Telegram</th><th></th></tr></thead>
+    <tbody>
+    {% for u in members %}
+    <tr>
+      <td>{{ u.name }}</td>
+      <td><form method="post" action="/boats/{{ state.id }}/settings/members/{{ u.id }}">
+        <select name="role" aria-label="ruolo">{% for r in ['owner', 'skipper', 'mechanic', 'viewer'] %}<option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></td>
+      <td class="small">{{ u.email }}<br><label class="check small"><input type="checkbox" name="notify_email" {% if u.notify_email %}checked{% endif %}> notifica email</label></td>
+      <td>{% if u.has_telegram %}<label class="check small"><input type="checkbox" name="notify_telegram" {% if u.notify_telegram %}checked{% endif %}> attivo</label>{% else %}<span class="small muted">chat id non impostato</span>{% endif %}</td>
+      <td class="right">
+        <button class="btn btn-sm" type="submit">Salva</button></form>
+        <form method="post" action="/boats/{{ state.id }}/settings/members/{{ u.id }}/delete" class="inline"><button class="btn btn-danger btn-sm" type="submit">Rimuovi</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <form method="post" action="/boats/{{ state.id }}/settings/members" class="row mt">
+    <input type="email" name="email" placeholder="email utente" required>
+    <select name="role" aria-label="ruolo">{% for r in ['skipper', 'mechanic', 'viewer', 'owner'] %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
+    <button class="btn" type="submit">Aggiungi membro</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card section" id="me">
+  <h2>Il mio profilo</h2>
+  <p class="hint">Per ricevere su Telegram: scrivi al bot, poi inserisci qui il tuo chat id (il bot te lo comunica o lo trovi con <code>@userinfobot</code>). Per cambiare password usa la pagina account dall'app, oppure chiedi all'amministratore.</p>
+  <form method="post" action="/boats/{{ state.id }}/settings/me" class="row">
+    <label for="me_name">Nome</label><input type="text" id="me_name" name="name" value="{{ user.name }}" maxlength="60">
+    <label for="me_tg">Chat id Telegram</label><input type="text" id="me_tg" name="telegram_chat_id" value="{{ user.telegram_chat_id }}" maxlength="64" placeholder="-100123456789">
+    <button class="btn" type="submit">Salva</button>
+  </form>
+</section>
+
+<section class="card section" id="alerts">
+  <h2>Storico allarmi</h2>
+  <ul class="timeline">
+    {% for h in alert_history %}
+    <li><time data-epoch="{{ h.at }}">{{ h.at|ts }}</time>
+        <span>{{ m.severity(h.severity) }} <strong>{{ h.title }}</strong> <span class="small muted">· {{ {'opened': 'aperto', 'notified': 'ri-notificato', 'escalated': 'peggiorato', 'acknowledged': 'confermato', 'resolved': 'risolto'}.get(h.action, h.action) }}{% if h.detail %} · {{ h.detail }}{% endif %}{% if h.node %} · {{ h.node }}{% endif %}{% if h.user %} · {{ h.user }}{% endif %}</span></span></li>
+    {% else %}<li class="empty">Nessun allarme nella cronologia.</li>{% endfor %}
+  </ul>
+</section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% import "_macros.html" as m %}
+{% set can_ack = ctx.role in ['owner', 'admin', 'skipper', 'mechanic'] %}
+<div class="card">
+  <div class="card-head">
+    <h2><span class="icon">🔔</span> Allarmi <span class="muted small">(aggiornamento automatico ogni 30 s)</span></h2>
+    {% set open_count = state.alerts | selectattr('state', 'equalto', 'open') | list | length %}
+    {% if can_ack and open_count %}<form method="post" action="/boats/{{ state.id }}/alerts/ack-all"><button class="btn btn-secondary btn-sm" type="submit">Conferma tutti ({{ open_count }})</button></form>{% endif %}
+  </div>
+  {% for a in state.alerts %}
+  <div class="alert alert-{{ a.severity }}{% if a.state == 'ack' %} acked{% endif %}">
+    <div class="spread">
+      <div>
+        <strong>{{ m.severity(a.severity) }} {{ a.title }}</strong>
+        <span class="small muted">· {{ a.node }}{% if a.detail %} · {{ a.detail }}{% endif %}</span>
+        <div class="small muted">da {{ m.ago(a.opened_at) }}{% if a.state == 'ack' %} · confermato{% endif %}</div>
+      </div>
+      {% if can_ack and a.state == 'open' %}
+      <form method="post" action="/boats/{{ state.id }}/alerts/{{ a.id }}/ack" hx-post="/boats/{{ state.id }}/alerts/{{ a.id }}/ack" hx-target="#alerts-panel" hx-swap="outerHTML">
+        <button class="btn btn-sm" type="submit">Conferma</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="empty">Nessun allarme attivo.</p>
+  {% endfor %}
+</div>

@@ -1,0 +1,103 @@
+# boatmon — monitoraggio remoto imbarcazione
+
+Sistema modulare per sorvegliare una barca da remoto: batterie, sentina, clima, gelo, posizione GPS, movimento/inclinazione. Nodi a batteria parlano in LoRa con un gateway di bordo (LilyGO T-Beam), che invia dati compatti via Wi-Fi a un piccolo VPS dove girano backend multi-utente, motore di allarmi e dashboard web.
+
+```
+[Nodo 1 · Cabina]        SHT31 (T/RH)                              ──LoRa 869,525 MHz──┐
+[Nodo 2 · Sentina]       SHT31 + 2 galleggianti + sonda DS18B20    ──LoRa 869,525 MHz──┼──▶ Gateway T-Beam (GPS, LIS3DH, 18650, coda offline su flash)
+[Nodo 3 · Batterie]      2× INA219 (servizi, motore)               ──LoRa 869,525 MHz──┘         │ HTTPS binario (~100 B/batch)
+                                                                                                      ▼
+                                                       VPS: Caddy (TLS) → FastAPI + SQLite WAL → allarmi (Telegram/Email) + dashboard
+```
+
+## Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `protocol/boatmon_protocol.h` | Formato binario v1, **unica fonte di verità** (nodo + gateway + test su PC) |
+| `firmware/node/` | Firmware del nodo sensore (Heltec CubeCell **HTCC-AB01 V2**), deep sleep, risveglio da galleggianti |
+| `firmware/gateway/` | Firmware del gateway (LilyGO T-Beam V1.2): LoRa RX, GPS, IMU, Wi-Fi, coda offline, HTTPS |
+| `firmware/tools/` | `setup-toolchain.sh`, `build.sh`, `test-variants.sh` (toolchain locale in `.toolchain/`) |
+| `server/` | Backend FastAPI + SQLite WAL, API, dashboard (Jinja2 + HTMX + Chart.js + Leaflet), CLI, test |
+| `tools/simulate_gateway.py` | Simulatore di gateway: provvede dati realistici e scenari (allagamento, deriva, inclinazione…) |
+| `case/` | Contenitori stampati in 3D: 11 STL pronti in `stl/`, generatore parametrico, render e sezioni in `anteprime/`, quote in `QUOTATURA.md`, istruzioni di stampa in `README.md` |
+| `docs/` | `LISTA_SPESA.md` (BOM completa con prezzi indicativi), `ASSEMBLAGGIO.md` (procedura passo-passo, installazione a bordo, collaudo), `CABLAGGIO.md` (collegamenti pin-pin, checklist a banco), `PROTOCOLLO.md` (specifiche byte per byte), `DEPLOY.md` (VPS) |
+
+## Avvio rapido (senza hardware)
+
+```bash
+cd server
+uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -e ".[dev]"   # oppure: pip install -e ".[dev]"
+
+# 1. server locale con database demo
+export BOATMON_DATA_DIR=/tmp/boatmon-demo BOATMON_BASE_URL=http://127.0.0.1:8765
+.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8765 --timeout-keep-alive 330
+
+# 2. in un altro terminale: tenant demo + token
+.venv/bin/python ../tools/simulate_gateway.py --setup --data-dir /tmp/boatmon-demo
+
+# 3. dati in tempo accelerato con allagamento sentina dopo 10 batch
+.venv/bin/python ../tools/simulate_gateway.py --url http://127.0.0.1:8765/api/v1/ingest --token <TOKEN> --interval 3 --scenario flood --at 10
+
+# 4. apri http://127.0.0.1:8765  → demo@example.com / demo-password
+```
+
+Test del server: `cd server && .venv/bin/python -m pytest` (40 test: protocollo, ingest, allarmi, autenticazione, ruoli, isolatione tenant, pagine).
+
+In produzione: `cp .env.example .env` → `docker compose up -d --build`, vedi `docs/DEPLOY.md`.
+
+## Firmware
+
+```bash
+firmware/tools/setup-toolchain.sh        # arduino-cli + core ESP32 2.0.17 + CubeCell 1.6.0 + librerie, tutto in .toolchain/
+firmware/tools/build.sh node             # nodo HTCC-AB01 V2 (CubeCell-Board-V2): 52,9 KB (40% flash) con la configurazione di default
+firmware/tools/build.sh node --board CubeCell-Board   # solo per la prima revisione della HTCC-AB01 (micro-USB)
+firmware/tools/build.sh gateway          # gateway T-Beam V1.2: 1,04 MB su 2 MB (partizione no_ota, 2 MB per la coda offline)
+firmware/tools/build.sh node --upload /dev/cu.usbserial-XXXX    # con la scheda collegata in USB
+```
+
+Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pin; la tabella per i tre nodi è in `docs/ASSEMBLAGGIO.md` §5.1) e il gateway in `firmware/gateway/gateway-secret.h` (Wi-Fi, URL, token).
+
+## Hardware: lista della spesa, scatole stampate, assemblaggio
+
+* `docs/LISTA_SPESA.md` — tutto quello che serve per 1 gateway + 3 nodi con testine SHT31, con quantità, specifiche esatte, dove comprarlo e prezzi indicativi (nucleo ≈ 480 €, attrezzi ≈ 225 € se mancano).
+* `case/` — gli 11 pezzi STL da stampare in PETG (basi, coperchi, testine, tappi, pezzo di collaudo) progettati sulle quote reali delle schede: tre varianti di base nodo (cabina, sentina, batterie), gateway con vasca 18650 e vaschetta del buck, testina SHT31 ventilata. `generate_cases.py` li rigenera cambiando ogni quota; `QUOTATURA.md` e `anteprime/` hanno i numeri e le sezioni.
+* `docs/ASSEMBLAGGIO.md` — dalla stampa dei contenitori al collaudo a bordo: guarnizioni e pressacavi, millefori con la HTCC-AB01 a innesto (tabelle foro-per-foro), batteria Li-Po e verifica di polarità, testine, gateway (T-Beam, LIS3DH, buck, USB-C), firmware per ogni nodo, installazione e collaudo.
+
+## Cosa c'è
+
+**Nodo** — deep sleep (RAM mantenuta), heartbeat ogni 15 min, risveglio immediato dai galleggianti (o polling ogni 5 min come ripiego), letture SHT31/DS18B20/INA219/partitore, batteria propria, capability riportate al server, pacchetti binari 10–59 byte con CRC-8.
+
+**Gateway** — ricezione LoRa con RSSI/SNR, GPS (posizione, satelliti), inclinazione LIS3DH con baseline e debounce, batteria tampone via IP5306, orologio da NTP → GPS → server, coda in RAM + backlog su LittleFS sopravvive ai riavvii, batch HTTPS con TLS verificato (ISRG Root X1 pinato) e keep-alive, watchdog, invio immediato per eventi/allarmi.
+
+**Server** — ingest autenticato con token (hash SHA-256, revocabile), de-duplicazione `(nodo, boot, seq, ts)`, risoluzione dei timestamp (orologio / uptime / ora server), punto di rugiada calcolato lato server, registro eventi (riavvii, avvii pompa), 16 regole di allarme con profili **Porto / Navigazione / Rimessaggio**, antifalso-positivo (posizione e inclinazione richiedono 2 campioni consecutivi), cooldown per severità, escalation, conferma, coda notifiche persistente con backoff (Telegram, SMTP), watchdog offline (un gateway morto produce un solo allarme, non uno per nodo), ruoli proprietario/skipper/meccanico/ospite, storico con bucketing automatico, retention.
+
+**Dashboard** — login, stato per scheda (batterie, sentina, clima, sonde, posizione, inclinazione), allarmi con conferma (HTMX, auto-aggiornamento 30 s), mappa con ancora e raggio, grafici 24 h / 7 g / 30 g, registro eventi, pagina impostazioni (soglie, regole, ancora, nomi nodi, gateway, membri, profilo), mobile-first, CSP stretta senza script inline.
+
+## Stato e prossimi passi
+
+| Componente | Verificato | Da fare |
+|---|---|---|
+| Protocollo | ✅ test incrociati C++ ↔ Python su vettori dorati | — |
+| Server | ✅ 40 test + simulatore end-to-end + browser (desktop/mobile) | backup automatici, downsample orario per storico > 1 anno |
+| Dashboard | ✅ verificata in browser | refresh mappa live, PWA/notifiche push |
+| Firmware nodo | ✅ compila per HTCC-AB01 V2 (default e tutti i sensori) | **test a banco** (docs/CABLAGGIO.md §4): µA di sonno, risveglio GPIO, portata LoRa |
+| Contenitori STL | ✅ 11 pezzi: solidi chiusi, un corpo, ~80 punti di controllo, sezioni verificate | **stampa del collaudo fori**, poi i pezzi; misura di teste e dadi dei pressacavi reali |
+| Firmware gateway | ✅ compila per T-Beam V1.2 | **test a banco**: I2C IP5306/LIS3DH, fix GPS, coda offline, 30 giorni in barca (Fase 5) |
+| LTE (SIM7080G) | ⏳ non incluso | fase 2: trasporto alternativo con intervallo di uplink più lungo |
+
+### Correzioni al piano Gemini applicate
+- T-Beam V1.2: pin **BUSY = 32** (non 26).
+- HTCC-AB01: **un solo ADC** esterno → due canali batteria richiedono due INA219. Sensori alimentati dal pad **`VEXT`** (commutato dal firmware, spento nel sonno), mai da `VDD`/`3V3` che sono sempre attivi.
+- HTCC-AB01: l'ingresso batteria è un gestore di carica per **Li-Po 3,7 V** su JST SH1.25 (soglie 3,60 V nel firmware, 3,55 V nel server), non celle non ricaricabili.
+- La revisione di riferimento è la **HTCC-AB01 V2** (USB-C, CP2102, 40,64 × 22,86 mm): firmware compilato con `CubeCell-Board-V2`, contenitori e millefori misurati su di essa.
+- RadioLib pinato alla **7.8.1** (la 8.0 ha cambiato API) e Adafruit BusIO alla **1.16.3** (la 1.17 non compila sul core ESP32 2.0.x).
+- Payload a **record TLV** invece di struct fissa: un nodo può portare qualsiasi combinazione di sensori restando sotto i 30 byte tipici; tipi sconosciuti ignorati dal server.
+
+## Licenza
+
+Progetto **multi-licenza** (vedi [`LICENSES.md`](LICENSES.md)):
+
+- **Codice** (`server/`, `firmware/`, `tools/`, `protocol/`) → [Apache-2.0](LICENSE)
+- **Hardware** (scatole 3D stampate, generatore parametrico, quote in `case/`) → [CERN-OHL-W-2.0](case/LICENSE)
+- **Documentazione** (`docs/`, questo README) → [CC-BY-4.0](docs/LICENSE)

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ state.name }} · boatmon{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<script src="/static/vendor/chart.umd.js" defer></script>
+<script src="/static/vendor/leaflet.js" defer></script>
+{% endblock %}
+
+{% set t = state.thresholds %}
+{% macro battery_class(v) -%}
+{%- if v is none %}muted{% elif v < t.battery_critical_v %}crit{% elif v < t.battery_low_v %}warn{% else %}ok{% endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="spread">
+  <div>
+    <h1>🛥️ {{ state.name }}</h1>
+    <div class="row small muted">
+      <span class="badge">{{ state.profile_label }}</span>
+      {% if state.gateway %}
+        <span>Gateway <strong>{{ state.gateway.name }}</strong>
+          {% if state.gateway.online %}<span class="ok">online</span>{% else %}<span class="crit">offline</span>{% endif %}
+          · ultimo contatto <time data-epoch="{{ state.gateway.last_seen or 0 }}" data-ago data-never="mai">{{ state.gateway.last_seen|ts }}</time></span>
+      {% else %}<span class="muted">Nessun gateway provisionato: <a href="/boats/{{ state.id }}/settings?section=gateways">aggiungine uno</a></span>{% endif %}
+    </div>
+  </div>
+  {% if ctx.role in ['owner', 'admin', 'skipper'] %}
+  <a class="btn btn-secondary btn-sm" href="/boats/{{ state.id }}/settings">⚙️ Impostazioni</a>
+  {% endif %}
+</div>
+
+<div class="stack mt">
+  <section id="alerts-panel" hx-get="/boats/{{ state.id }}/fragments/alerts" hx-trigger="every 30s" hx-swap="outerHTML">
+    {% include "_alerts.html" %}
+  </section>
+
+  <section id="state-panel" hx-get="/boats/{{ state.id }}/fragments/state" hx-trigger="every 30s" hx-swap="outerHTML">
+    {% include "_state.html" %}
+  </section>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2><span class="icon">📍</span> Posizione</h2>
+        {% if state.anchor %}<span class="small muted">ancora impostata · raggio {{ t.geofence_m }} m</span>{% else %}<span class="small muted">nessuna ancora</span>{% endif %}</div>
+      <div id="map"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><span class="icon">📈</span> Storico</h2>
+        <div class="chart-tabs">
+          <button type="button" data-hours="24" class="active">24 h</button>
+          <button type="button" data-hours="168">7 g</button>
+          <button type="button" data-hours="720">30 g</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:0.5rem">
+        <select id="series" aria-label="Serie">
+          {% for s in series %}<option value="{{ loop.index0 }}">{{ s.node_label }} · {{ s.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="chart-box"><canvas id="chart" role="img" aria-label="Grafico dello storico"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head"><h2><span class="icon">📜</span> Registro eventi</h2></div>
+      <div id="events-panel" hx-get="/boats/{{ state.id }}/fragments/events" hx-trigger="every 60s" hx-swap="innerHTML">
+        {% include "_events.html" %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><span class="icon">ℹ️</span> Stato di salute</h2></div>
+      {% include "_health.html" %}
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="chart-data">{{ chart_json|safe }}</script>
+<script type="application/json" id="map-data">{{ map_json|safe }}</script>
+{% endblock %}

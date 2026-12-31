@@ -1,0 +1,26 @@
+# project-local Arduino toolchain and build output
+.toolchain/
+firmware/*/build/
+*.elf
+*.bin
+firmware/gateway/gateway-secret.h
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+server/data/
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+.env
+
+# build artifacts
+build/
+*.egg-info/

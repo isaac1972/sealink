@@ -1,0 +1,27 @@
+{#- Shared display helpers. Import with: {% import "_macros.html" as m %} -#}
+
+{% macro level_class(level) -%}
+{%- if level == 'crit' %}crit{% elif level == 'warn' %}warn{% elif level == 'info' %}info{% elif level == 'ok' %}ok{% else %}muted{% endif -%}
+{%- endmacro %}
+
+{% macro badge(level, text) -%}
+<span class="badge badge-{{ level if level in ['ok', 'warn', 'crit', 'info'] else 'muted' }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro num(value, unit='', digits=1) -%}
+{%- if value is none -%}<span class="muted">—</span>
+{%- else -%}{{ '%.*f' | format(digits, value) }}{% if unit %} <span class="muted">{{ unit }}</span>{% endif %}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro ago(ts) -%}
+<time data-epoch="{{ ts or 0 }}" data-ago data-never="mai">{{ ts|ts }}</time>
+{%- endmacro %}
+
+{% macro when(ts) -%}
+<time data-epoch="{{ ts or 0 }}" data-never="mai">{{ ts|ts }}</time>
+{%- endmacro %}
+
+{% macro severity(s) -%}
+{%- if s == 'critical' %}🔴 Critico{% elif s == 'warning' %}🟠 Attenzione{% else %}ℹ️ Info{% endif -%}
+{%- endmacro %}
