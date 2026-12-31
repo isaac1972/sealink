@@ -1,4 +1,4 @@
-/* boatmon dashboard: local time rendering, history chart, position map.
+/* sealink dashboard: local time rendering, history chart, position map.
    No inline script anywhere: every value comes from a JSON island or data attribute. */
 (function () {
   'use strict';

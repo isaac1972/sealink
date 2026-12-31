@@ -17,7 +17,7 @@ from . import db
 from .settings import Settings
 from .thresholds import load_thresholds
 
-SESSION_COOKIE = "boatmon_session"
+SESSION_COOKIE = "sealink_session"
 ROLES = ("owner", "skipper", "mechanic", "viewer")
 
 # Login throttling: 5 failures lock the account/IP pair for 15 minutes.

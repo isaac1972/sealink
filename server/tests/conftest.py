@@ -29,7 +29,7 @@ def settings(tmp_path) -> Settings:
         start_worker=False,  # tests never talk to Telegram or SMTP
         telegram_bot_token="123:abc",
         smtp_url="smtp://user:pass@smtp.example.com:587",
-        email_from="boatmon@example.com",
+        email_from="sealink@example.com",
     )
 
 

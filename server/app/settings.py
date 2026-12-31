@@ -1,4 +1,4 @@
-"""Runtime configuration, read from environment variables (BOATMON_*)."""
+"""Runtime configuration, read from environment variables (SEALINK_*)."""
 
 from __future__ import annotations
 
@@ -30,12 +30,12 @@ class Settings:
     start_worker: bool = True
     telegram_bot_token: str = ""
     smtp_url: str = ""
-    email_from: str = "boatmon@localhost"
+    email_from: str = "sealink@localhost"
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
     def db_path(self) -> Path:
-        return self.data_dir / "boatmon.db"
+        return self.data_dir / "sealink.db"
 
     @property
     def origin(self) -> str:
@@ -43,18 +43,18 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        base_url = os.environ.get("BOATMON_BASE_URL", "http://localhost:8000").rstrip("/")
+        base_url = os.environ.get("SEALINK_BASE_URL", "http://localhost:8000").rstrip("/")
         return cls(
-            data_dir=Path(os.environ.get("BOATMON_DATA_DIR", "data")).resolve(),
+            data_dir=Path(os.environ.get("SEALINK_DATA_DIR", "data")).resolve(),
             base_url=base_url,
-            cookie_secure=_bool("BOATMON_COOKIE_SECURE", base_url.startswith("https://")),
-            session_days=_int("BOATMON_SESSION_DAYS", 30),
-            retention_days=_int("BOATMON_RETENTION_DAYS", 400),
-            open_registration=_bool("BOATMON_OPEN_REGISTRATION", False),
-            start_worker=_bool("BOATMON_WORKER", True),
-            telegram_bot_token=os.environ.get("BOATMON_TELEGRAM_BOT_TOKEN", ""),
-            smtp_url=os.environ.get("BOATMON_SMTP_URL", ""),
-            email_from=os.environ.get("BOATMON_EMAIL_FROM", "boatmon@localhost"),
+            cookie_secure=_bool("SEALINK_COOKIE_SECURE", base_url.startswith("https://")),
+            session_days=_int("SEALINK_SESSION_DAYS", 30),
+            retention_days=_int("SEALINK_RETENTION_DAYS", 400),
+            open_registration=_bool("SEALINK_OPEN_REGISTRATION", False),
+            start_worker=_bool("SEALINK_WORKER", True),
+            telegram_bot_token=os.environ.get("SEALINK_TELEGRAM_BOT_TOKEN", ""),
+            smtp_url=os.environ.get("SEALINK_SMTP_URL", ""),
+            email_from=os.environ.get("SEALINK_EMAIL_FROM", "sealink@localhost"),
         )
 
     def require_data_dir(self) -> None:

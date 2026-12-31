@@ -1,4 +1,4 @@
-// boatmon onboard gateway — LilyGO T-Beam V1.2 (ESP32 + SX1262 + GPS + IP5306)
+// sealink onboard gateway — LilyGO T-Beam V1.2 (ESP32 + SX1262 + GPS + IP5306)
 //
 // Receives the nodes' LoRa packets, adds link metadata and its own telemetry
 // (GPS, tilt, buffer battery), and uploads compact binary batches to the VPS

@@ -136,8 +136,8 @@ def cmd_rotate(args: argparse.Namespace, settings: Settings) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="boatmon", description="Amministrazione server boatmon")
-    parser.add_argument("--data-dir", help="override BOATMON_DATA_DIR")
+    parser = argparse.ArgumentParser(prog="sealink", description="Amministrazione server sealink")
+    parser.add_argument("--data-dir", help="override SEALINK_DATA_DIR")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("init-db", help="crea/migra il database")
@@ -172,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.data_dir:
         import os
 
-        os.environ["BOATMON_DATA_DIR"] = args.data_dir
+        os.environ["SEALINK_DATA_DIR"] = args.data_dir
     return args.fn(args, Settings.from_env())
 
 

@@ -2,16 +2,16 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    BOATMON_DATA_DIR=/data \
-    BOATMON_BASE_URL=http://localhost:8000
+    SEALINK_DATA_DIR=/data \
+    SEALINK_BASE_URL=http://localhost:8000
 
 WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
 RUN pip install --no-cache-dir . \
-    && useradd --system --uid 10001 --home /app boatmon \
-    && mkdir -p /data && chown boatmon:boatmon /data
-USER boatmon
+    && useradd --system --uid 10001 --home /app sealink \
+    && mkdir -p /data && chown sealink:sealink /data
+USER sealink
 
 VOLUME ["/data"]
 EXPOSE 8000

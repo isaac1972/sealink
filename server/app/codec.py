@@ -1,4 +1,4 @@
-"""Reference implementation of the boatmon v1 wire format.
+"""Reference implementation of the sealink v1 wire format.
 
 This mirrors ``protocol/boatmon_protocol.h`` byte for byte; the tests in
 ``tests/test_codec.py`` feed golden vectors produced by the C++ encoder into

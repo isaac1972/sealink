@@ -1,5 +1,5 @@
 [project]
-name = "boatmon-server"
+name = "sealink-server"
 version = "1.0.0"
 description = "Remote boat monitoring: multi-tenant ingest, alerts and dashboard"
 requires-python = ">=3.11"

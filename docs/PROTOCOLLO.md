@@ -1,4 +1,4 @@
-# Protocollo binario boatmon — versione 1
+# Protocollo binario sealink — versione 1
 
 Fonte unica di verità: `protocol/boatmon_protocol.h` (C++ usato da nodo e gateway), con decoder di riferimento in `server/app/codec.py`. I test `server/tests/test_codec.py` compilano il codice C++ su PC e verificano che i vettori prodotti dall'encoder C++ vengano decodificati identicamente in Python: le due implementazioni non possono divergere in silenzio.
 

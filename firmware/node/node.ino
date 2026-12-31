@@ -1,4 +1,4 @@
-// boatmon sensor node — Heltec CubeCell HTCC-AB01 (CubeCell-Board)
+// sealink sensor node — Heltec CubeCell HTCC-AB01 (CubeCell-Board)
 //
 // Wakes on an RTC timer (heartbeat / poll) or on a bilge float, reads the
 // sensors enabled in config.h, sends one compact LoRa packet to the onboard

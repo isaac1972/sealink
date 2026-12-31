@@ -19,7 +19,7 @@ from . import alerts, db, notify
 from .routes import api, auth, pages
 from .settings import Settings
 
-log = logging.getLogger("boatmon")
+log = logging.getLogger("sealink")
 
 BASE_DIR = Path(__file__).parent
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -52,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 worker.stop()
                 worker.join(timeout=5)
 
-    app = FastAPI(title="boatmon", docs_url=None, redoc_url=None, lifespan=lifespan)
+    app = FastAPI(title="sealink", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.worker = worker
     templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))

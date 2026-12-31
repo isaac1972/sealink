@@ -23,7 +23,7 @@ from . import alerts, db
 from .db import write_tx
 from .settings import Settings
 
-log = logging.getLogger("boatmon.worker")
+log = logging.getLogger("sealink.worker")
 
 # Seconds to wait before retry 1, 2, 3, 4 and 5; afterwards the row is marked failed.
 RETRY_DELAYS = (20, 120, 600, 3600, 6 * 3600)
@@ -124,7 +124,7 @@ def housekeeping(conn: sqlite3.Connection, settings: Settings) -> None:
 
 class Worker(threading.Thread):
     def __init__(self, settings: Settings, interval: float = 30.0) -> None:
-        super().__init__(name="boatmon-worker", daemon=True)
+        super().__init__(name="sealink-worker", daemon=True)
         self.settings = settings
         self.interval = interval
         self.wake = threading.Event()

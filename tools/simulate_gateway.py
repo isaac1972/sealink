@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Gateway simulator: feeds a boatmon server with realistic data over HTTPS.
+"""Gateway simulator: feeds a sealink server with realistic data over HTTPS.
 
 Emulates one boat (three LoRa nodes plus the gateway's own GPS/IMU/battery
 telemetry) using the same wire format as the firmware, so the whole chain —
@@ -163,7 +163,7 @@ def setup(data_dir: str | None) -> int:
     from app.settings import Settings
 
     if data_dir:
-        os.environ["BOATMON_DATA_DIR"] = data_dir
+        os.environ["SEALINK_DATA_DIR"] = data_dir
     settings = Settings.from_env()
     settings.require_data_dir()
     conn = db.connect(settings.db_path)
@@ -188,7 +188,7 @@ def setup(data_dir: str | None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--url", default=os.environ.get("BOATMON_INGEST_URL", "http://localhost:8000/api/v1/ingest"))
+    parser.add_argument("--url", default=os.environ.get("SEALINK_INGEST_URL", "http://localhost:8000/api/v1/ingest"))
     parser.add_argument("--token", help="gateway token (see --setup)")
     parser.add_argument("--setup", action="store_true", help="create the demo user/boat/gateway and exit")
     parser.add_argument("--data-dir", help="database directory for --setup")

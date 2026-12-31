@@ -1,17 +1,17 @@
-# boatmon on a small VPS: Caddy (HTTPS, automatic certificates) + the app.
+# sealink on a small VPS: Caddy (HTTPS, automatic certificates) + the app.
 # Copy .env.example to .env and set DOMAIN and secrets first.
 services:
-  boatmon:
+  sealink:
     build: ./server
     restart: unless-stopped
     environment:
-      BOATMON_BASE_URL: https://${DOMAIN}
-      BOATMON_TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
-      BOATMON_SMTP_URL: ${SMTP_URL:-}
-      BOATMON_EMAIL_FROM: ${EMAIL_FROM:-boatmon@${DOMAIN}}
-      BOATMON_RETENTION_DAYS: ${RETENTION_DAYS:-400}
+      SEALINK_BASE_URL: https://${DOMAIN}
+      SEALINK_TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SEALINK_SMTP_URL: ${SMTP_URL:-}
+      SEALINK_EMAIL_FROM: ${EMAIL_FROM:-sealink@${DOMAIN}}
+      SEALINK_RETENTION_DAYS: ${RETENTION_DAYS:-400}
     volumes:
-      - boatmon-data:/data
+      - sealink-data:/data
     expose:
       - "8000"
     healthcheck:
@@ -34,9 +34,9 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - boatmon
+      - sealink
 
 volumes:
-  boatmon-data:
+  sealink-data:
   caddy-data:
   caddy-config:

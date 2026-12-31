@@ -6,7 +6,7 @@
 #define WIFI_PASSWORD "change-me"
 
 // Ingest endpoint on the VPS, with the domain served by Caddy over HTTPS.
-#define SERVER_URL "https://boat.example.com/api/v1/ingest"
+#define SERVER_URL "https://sealink.dev/api/v1/ingest"
 
 // Printed once by: python -m app.cli provision-gateway <boat>
 #define GATEWAY_TOKEN "paste-token-here"

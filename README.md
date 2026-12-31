@@ -1,4 +1,4 @@
-# boatmon — monitoraggio remoto imbarcazione
+# sealink — monitoraggio remoto imbarcazione
 
 Sistema modulare per sorvegliare una barca da remoto: batterie, sentina, clima, gelo, posizione GPS, movimento/inclinazione. Nodi a batteria parlano in LoRa con un gateway di bordo (LilyGO T-Beam), che invia dati compatti via Wi-Fi a un piccolo VPS dove girano backend multi-utente, motore di allarmi e dashboard web.
 
@@ -30,11 +30,11 @@ cd server
 uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python -e ".[dev]"   # oppure: pip install -e ".[dev]"
 
 # 1. server locale con database demo
-export BOATMON_DATA_DIR=/tmp/boatmon-demo BOATMON_BASE_URL=http://127.0.0.1:8765
+export SEALINK_DATA_DIR=/tmp/sealink-demo SEALINK_BASE_URL=http://127.0.0.1:8765
 .venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8765 --timeout-keep-alive 330
 
 # 2. in un altro terminale: tenant demo + token
-.venv/bin/python ../tools/simulate_gateway.py --setup --data-dir /tmp/boatmon-demo
+.venv/bin/python ../tools/simulate_gateway.py --setup --data-dir /tmp/sealink-demo
 
 # 3. dati in tempo accelerato con allagamento sentina dopo 10 batch
 .venv/bin/python ../tools/simulate_gateway.py --url http://127.0.0.1:8765/api/v1/ingest --token <TOKEN> --interval 3 --scenario flood --at 10

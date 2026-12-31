@@ -5,30 +5,30 @@ Requisiti: un VPS Linux (Debian/Ubuntu) con 1 vCPU e 1–2 GB RAM, Docker e Dock
 ## 1. Avvio
 
 ```bash
-git clone <repo> boatmon && cd boatmon
+git clone <repo> sealink && cd sealink
 cp .env.example .env
-nano .env            # DOMAIN=boat.tuodominio.it  (+ eventuali TELEGRAM_BOT_TOKEN, SMTP_URL, EMAIL_FROM)
+nano .env            # DOMAIN=sealink.dev  (+ eventuali TELEGRAM_BOT_TOKEN, SMTP_URL, EMAIL_FROM)
 
 docker compose up -d --build
 docker compose logs -f caddy     # attende il certificato Let's Encrypt al primo avvio
 ```
 
-Caddy termina TLS e fa da reverse proxy al container `boatmon`; l'app non è esposta direttamente. I dati vivono nel volume `boatmon-data` (`/data/boatmon.db`, SQLite in WAL).
+Caddy termina TLS e fa da reverse proxy al container `sealink`; l'app non è esposta direttamente. I dati vivono nel volume `sealink-data` (`/data/sealink.db`, SQLite in WAL).
 
 ## 2. Primo utente, barca, gateway
 
 ```bash
 # amministratore (chiede la password)
-docker compose exec boatmon python -m app.cli create-user --email tuonome@example.com --name "Nome" --admin
+docker compose exec sealink python -m app.cli create-user --email tuonome@example.com --name "Nome" --admin
 
 # barca con proprietario
-docker compose exec boatmon python -m app.cli create-boat --name "Veliero Demetra" --owner tuonome@example.com
+docker compose exec sealink python -m app.cli create-boat --name "Veliero Demetra" --owner tuonome@example.com
 
 # token del gateway (mostrato UNA sola volta)
-docker compose exec boatmon python -m app.cli provision-gateway --boat "Veliero Demetra" --name "T-Beam"
+docker compose exec sealink python -m app.cli provision-gateway --boat "Veliero Demetra" --name "T-Beam"
 ```
 
-Il token va in `firmware/gateway/gateway-secret.h` insieme a `SERVER_URL` (`https://boat.tuodominio.it/api/v1/ingest`) e alle credenziali Wi-Fi della saponetta. Il certificato radice pinato nel firmware è **ISRG Root X1** (Let's Encrypt): con un'autorità diversa sostituisci `firmware/gateway/tls_ca.h`.
+Il token va in `firmware/gateway/gateway-secret.h` insieme a `SERVER_URL` (`https://sealink.dev/api/v1/ingest`) e alle credenziali Wi-Fi della saponetta. Il certificato radice pinato nel firmware è **ISRG Root X1** (Let's Encrypt): con un'autorità diversa sostituisci `firmware/gateway/tls_ca.h`.
 
 Altri comandi: `list-users`, `add-member --boat ID --email ... --role skipper`, `list-gateways`, `rotate-token --gateway-id ID` (revoca e rilascia un nuovo token).
 
@@ -43,15 +43,15 @@ Le notifiche passano da una coda sul database (tabella `notifications`): un erro
 
 ```bash
 # backup del database (il volume è /var/lib/docker/volumes/…; più semplice: dentro il container)
-docker compose exec boatmon python -c "import sqlite3,shutil; c=sqlite3.connect('/data/boatmon.db'); c.execute(\"VACUUM INTO '/data/backup.db'\"); c.close()"
-docker compose cp boatmon:/data/backup.db ./backup-$(date +%F).db
+docker compose exec sealink python -c "import sqlite3,shutil; c=sqlite3.connect('/data/sealink.db'); c.execute(\"VACUUM INTO '/data/backup.db'\"); c.close()"
+docker compose cp sealink:/data/backup.db ./backup-$(date +%F).db
 
 # aggiornamento
 git pull && docker compose up -d --build
-docker compose exec boatmon python -m app.cli init-db     # applica le migrazioni (automatiche anche all'avvio)
+docker compose exec sealink python -m app.cli init-db     # applica le migrazioni (automatiche anche all'avvio)
 
 # log
-docker compose logs -f boatmon
+docker compose logs -f sealink
 ```
 
 I dati grezzi (misurazioni e pacchetti) oltre `RETENTION_DAYS` (400) vengono eliminati ogni ora dal worker; allarmi ed eventi restano nella cronologia per lo stesso periodo.
