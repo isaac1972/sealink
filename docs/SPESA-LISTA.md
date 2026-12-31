@@ -11,7 +11,7 @@ Versione **operativa** di `LISTA_SPESA.md`: ogni voce ha la **casella da spuntar
 ## 1. Gateway (1 pezzo)
 
 - [ ] **LilyGO T-Beam V1.2 SX1262 868** ×1 — *ESP32+LoRa SX1262 EU868+GPS, revisione V1.2 con PMU IP5306 (non Supreme/S3/AXP2101)* (~€38)  
-      🛒 [LilyGO ufficiale](https://www.lilygo.cc/products/lilygo-t-beam-v12) · [Amazon.it](https://www.amazon.it/s?k=LilyGO+T-Beam+V1.2+SX1262+868) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=LilyGO+T-Beam+V1.2+SX1262)
+      🛒 [LilyGO ufficiale](https://www.lilygo.cc/) · [Amazon.it](https://www.amazon.it/s?k=LilyGO+T-Beam+V1.2+SX1262+868) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=LilyGO+T-Beam+V1.2+SX1262)
 
 - [ ] **Cella 18650 Li-ion** ×1 — *3,6-3,7V 2600-3400mAh CON protezione PCB, flat/button top (≤69mm)* (~€9)  
       🛒 [Amazon.it](https://www.amazon.it/s?k=cella+18650+con+protezione) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=18650+battery+protected)
