@@ -1,6 +1,8 @@
 # 🛒 Lista della spesa — sealink (checklist acquisti)
 
 > **Versione aggiornata:** la checklist interattiva con i link al prodotto esatto è [`SPESA-LISTA.html`](SPESA-LISTA.html) (si apre nel browser, le caselle restano salvate, c'è anche l'elenco dei pezzi da stampare). Questo file è la prima versione con i link di ricerca.
+>
+> **Per partire subito (Fase 1):** gateway + 1 nodo + filamento + attrezzi essentiali, **un prodotto consigliato per voce** (~20 voci, niente da scegliere) → [`SPESA-FASE1.html`](SPESA-FASE1.html). Le scatole si stampano da `case/stl/`.
 
 Versione **operativa** di questa checklist: ogni voce ha la **casella da spuntare** 🔲 + i **link d'acquisto** (Amazon.it / AliExpress / negozi specifici). I link sono di **ricerca** (sempre aggiornati sul miglior venditore/prezzo); per i link al **prodotto esatto** + le caselle salvate usa [`SPESA-LISTA.html`](SPESA-LISTA.html). Prezzi indicativi IVA inclusi, dic 2026.
 
