@@ -6,7 +6,7 @@ import json, html, os
 # (id, nome, spec, qtà, prezzo, [(label,url), ...])
 SEZ = [
  ("🖥️ Gateway (1 pezzo)", [
-  ("gw-board","LilyGO T-Beam V1.1 (AXP2101) SX1262 868","ESP32+LoRa SX1262 EU868+GPS, revisione V1.1 PMU AXP2101 (ben documentata; NON V1.0/V1.3/S3/Supreme)","1","~38 €",[("LilyGO","https://www.lilygo.cc/"),("Amazon.it","https://www.amazon.it/s?k=LilyGO+T-Beam+V1.1+AXP2101+SX1262+868")]),
+  ("gw-board","LilyGO T-Beam V1.1 (AXP2101) SX1262 868","ESP32+LoRa SX1262 EU868+GPS, revisione V1.1 PMU AXP2101 (ben documentata; NON V1.0/V1.3/S3/Supreme)","1","~38 €",[("LilyGO (collezione T-Beam)","https://lilygo.cc/collections/t-beam-series"),("Amazon.it","https://www.amazon.it/s?k=LilyGO+T-Beam+V1.1+AXP2101+SX1262+868")]),
   ("gw-cell","Cella 18650 Li-ion protetta","3,6-3,7V 2600-3400mAh CON protezione PCB, flat/button top (≤69mm)","1","~9 €",[("Amazon.it","https://www.amazon.it/s?k=cella+18650+con+protezione"),("Mouser","https://www.mouser.com/c/?q=18650%20protected")]),
   ("gw-buck","Buck converter 12/24V→5V","LM2596HV 60V (Mini-360) OR XL7015 80V, uscita regolabile","1","~6 €",[("Amazon.it","https://www.amazon.it/s?k=LM2596HV+buck+converter+60V")]),
   ("gw-usbc","Pigtail USB-C 90°","USB-C maschio 90° a saldare (4 pin) OR cavo USB-C power-only da sacrificare","1","~3 €",[("Amazon.it","https://www.amazon.it/s?k=USB-C+maschio+90%C2%B0+saldare")]),
@@ -18,7 +18,7 @@ SEZ = [
   ("gw-pg9","Pressacavo PG9","Nylon IP68 PG9, foro pannello 15,2-15,5mm, filetto 10mm","1","~1.5 €",[("Amazon.it","https://www.amazon.it/s?k=pressacavo+PG9+IP68+nylon")]),
  ]),
  ("📡 Nodi (3 pezzi) — board di produzione Rak WisBlock", [
-  ("nd-core","RAK4630 WisBlock Core","nRF52840 + SX1262, 868 MHz, connettore edge WisBlock — deep sleep ~1-2 µA","3","~28 €",[("Rak Store","https://store.rakwireless.com/products/wisblock-core-rak4630"),("Digi-Key","https://www.digikey.com/en/products/result?q=RAK4630"),("Mouser","https://www.mouser.com/c/?q=RAK4630")]),
+  ("nd-core","RAK4630 WisBlock Core","nRF52840 + SX1262, 868 MHz, connettore edge WisBlock — deep sleep ~1-2 µA","3","~28 €",[("Rak Store (verificato)","https://store.rakwireless.com/products/rak4630-nrf52840-sx1262-lora-bluetooth-module-for-lorawan"),("Digi-Key","https://www.digikey.com/en/products/result?q=RAK4630"),("Mouser","https://www.mouser.com/c/?q=RAK4630")]),
   ("nd-base","WisBlock Base Board","base board con caricabatterie Li-Po + solar + slot IO (I2C/GPIO/1-Wire/ADC) — es. RAK19000/RAK19003 (verifica sullo store Rak)","3","~12 €",[("Rak Store","https://store.rakwireless.com/collections/wisblock-base-board"),("Digi-Key","https://www.digikey.com/en/products/result?q=wisblock%20base%20board")]),
   ("nd-ant","Antenna LoRa 868 nodo","868MHz SMA OR IPEX, gomma 5-8cm","3","~6 €",[("Rak Store","https://store.rakwireless.com/collections/antennas"),("Robot-Italy","https://www.robot-italy.it/catalogsearch/result/?q=antenna+868MHz+SMA")]),
   ("nd-ipex","Pigtail IPEX→SMA (nodi)","u.FL/IPEX maschio→SMA femmina dado, RG178, 15-20cm","3","~5 €",[("Amazon.it","https://www.amazon.it/s?k=IPEX+u.FL+SMA+bulkhead+RG178")]),
