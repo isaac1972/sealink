@@ -1,8 +1,10 @@
 # 🛒 Lista della spesa — sealink (checklist acquisti)
 
-Versione **operativa** di `LISTA_SPESA.md`: ogni voce ha la **casella da spuntare** 🔲 + i **link d'acquisto** (Amazon.it / AliExpress / negozi specifici). I link sono di **ricerca** (sempre aggiornati sul miglior venditore/prezzo). Prezzi indicativi IVA inclusa, dic 2026.
+> **Versione aggiornata:** la checklist interattiva con i link al prodotto esatto è [`SPESA-LISTA.html`](SPESA-LISTA.html) (si apre nel browser, le caselle restano salvate, c'è anche l'elenco dei pezzi da stampare). Questo file è la prima versione con i link di ricerca.
 
-> ⚠️ **Prima di ordinare le schede**: firmware e case sono per **HTCC-AB01 V2** (USB-C) e **T-Beam V1.2 con IP5306**. Verifica la revisione!
+Versione **operativa** di questa checklist: ogni voce ha la **casella da spuntare** 🔲 + i **link d'acquisto** (Amazon.it / AliExpress / negozi specifici). I link sono di **ricerca** (sempre aggiornati sul miglior venditore/prezzo); per i link al **prodotto esatto** + le caselle salvate usa [`SPESA-LISTA.html`](SPESA-LISTA.html). Prezzi indicativi IVA inclusi, dic 2026.
+
+> ⚠️ **Prima di ordinare le schede**: firmware e case sono per **HTCC-AB01 V2** (USB-C) e **T-Beam V1.2** (PMU AXP2101 o IP5306: il firmware legge entrambi). Verifica la revisione! La **HTCC-AB01 V2 è stata dismessa** da Heltec: restano le scorte (AliExpress).
 
 **Ordine di partenza consigliato (Fase 1 a banco):** §1 gateway + 1 nodo (HTCC-AB01 V2, Li-Po, antenna, SHT31) + filamento. Poi gli altri 2 nodi + galleggianti.
 
@@ -10,7 +12,7 @@ Versione **operativa** di `LISTA_SPESA.md`: ogni voce ha la **casella da spuntar
 
 ## 1. Gateway (1 pezzo)
 
-- [ ] **LilyGO T-Beam V1.2 SX1262 868** ×1 — *ESP32+LoRa SX1262 EU868+GPS, revisione V1.2 con PMU IP5306 (non Supreme/S3/AXP2101)* (~€38)  
+- [ ] **LilyGO T-Beam V1.2 SX1262 868** ×1 — *ESP32+LoRa SX1262 EU868+GPS, revisione V1.2 (PMU AXP2101 o IP5306; non Supreme/S3)* (~€38)  
       🛒 [LilyGO ufficiale](https://www.lilygo.cc/) · [Amazon.it](https://www.amazon.it/s?k=LilyGO+T-Beam+V1.2+SX1262+868) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=LilyGO+T-Beam+V1.2+SX1262)
 
 - [ ] **Cella 18650 Li-ion** ×1 — *3,6-3,7V 2600-3400mAh CON protezione PCB, flat/button top (≤69mm)* (~€9)  
@@ -171,8 +173,8 @@ Versione **operativa** di `LISTA_SPESA.md`: ogni voce ha la **casella da spuntar
 - [ ] **Pistola termica** ×1 — *Per guaine e formatura* (~€20)  
       🛒 [Amazon.it](https://www.amazon.it/s?k=pistola+termica)
 
-- [ ] **Spelafili filo sottile** ×1 — *Engineer PA-09 o kit 0,2-0,75mm²* (~€20)  
-      🛒 [Amazon.it](https://www.amazon.it/s?k=spelafili+Engineer+PA-09) · [Robot-Italy](https://www.robot-italy.it/catalogsearch/result/?q=spelafili)
+- [ ] **Spelafili filo sottile** ×1 — *Engineer PA-06 (il PA-09 è una crimapressa) o kit 0,2-0,75mm²* (~€30)  
+      🛒 [TME Engineer PA-06](https://www.tme.eu/en/details/fut.pa-06/strippers-for-wire-cable/engineer/pa-06/) · [Robot-Italy](https://www.robot-italy.it/catalogsearch/result/?q=spelafili)
 
 - [ ] **Crimapressa + capicorda** ×1 — *Per capicorda isolati 0,25-1,5mm²* (~€22)  
       🛒 [Amazon.it](https://www.amazon.it/s?k=crimapressa+capicorda) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=crimping+tool+ferrules)
