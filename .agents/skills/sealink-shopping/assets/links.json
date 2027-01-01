@@ -1,9 +1,0 @@
-{
-  "_comment": "Link di acquisto verificati dalla skill sealink-shopping. url = pagina prodotto esatta (non search). note = perché符合 le spec. Aggiornato dalla ricerca web via browser MCP.",
-  "nd-core": {
-    "url": "https://store.rakwireless.com/products/rak4630-nrf52840-sx1262-lora-bluetooth-module-for-lorawan",
-    "store": "Rak Store (ufficiale)",
-    "note": "spec match: RAK4630 nRF52840 + SX1262, LoRa. Verificare la banda 868 MHz (EU868) nella variante prima di ordinare.",
-    "verificato": "2027-01-01 via browser MCP (ricerca diretta store.rakwireless.com)"
-  }
-}
