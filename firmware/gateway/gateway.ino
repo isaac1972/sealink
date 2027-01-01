@@ -1,4 +1,4 @@
-// sealink onboard gateway — LilyGO T-Beam V1.2 (ESP32 + SX1262 + GPS + IP5306)
+// sealink onboard gateway — LilyGO T-Beam V1.2 (ESP32 + SX1262 + GPS, PMU AXP2101 or IP5306)
 //
 // Receives the nodes' LoRa packets, adds link metadata and its own telemetry
 // (GPS, tilt, buffer battery), and uploads compact binary batches to the VPS
@@ -94,6 +94,7 @@ static uint8_t gwBootId = 0;
 static bool radioOk = false;
 static bool imuOk = false;
 static bool pmuOk = false;
+static uint8_t pmuKind = kPmuNone;
 static bool ntpStarted = false;
 static bool wasOnline = false;
 static bool uplinkUrgent = false;
@@ -113,18 +114,33 @@ static uint8_t baselineCount = 0;
 static void onClockBecameValid();
 static bool online();
 
-// ---------------------------------------------------------------- IP5306 PMU
-static bool ip5306Read(uint8_t reg, uint8_t& value) {
-  Wire.beginTransmission(IP5306_ADDR);
+// --------------------------------------------------------------------- PMU
+// The V1.2 was built with two power-management chips: early boards carry an
+// IP5306 at 0x75, boards shipped since about 2022 an X-Powers AXP2101 at 0x34
+// (what every current seller lists as V1.2).  Both are detected at boot and
+// only read, apart from enabling the AXP2101 battery measurements.
+static bool pmuRead(uint8_t addr, uint8_t reg, uint8_t& value) {
+  Wire.beginTransmission(addr);
   Wire.write(reg);
   if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom((uint8_t)IP5306_ADDR, (uint8_t)1) != 1) return false;
+  if (Wire.requestFrom(addr, (uint8_t)1) != 1) return false;
   value = Wire.read();
   return true;
 }
 
+static bool pmuWrite(uint8_t addr, uint8_t reg, uint8_t value) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write(value);
+  return Wire.endTransmission() == 0;
+}
+
+static bool ip5306Read(uint8_t reg, uint8_t& value) { return pmuRead(IP5306_ADDR, reg, value); }
+
+static bool axp2101Read(uint8_t reg, uint8_t& value) { return pmuRead(AXP2101_ADDR, reg, value); }
+
 // Register 0x78 bits 7:4 give the cell voltage in 9 coarse steps.
-static uint16_t batteryMillivolts() {
+static uint16_t ip5306BatteryMillivolts() {
   static const uint16_t table[9] = {3000, 3200, 3400, 3600, 3800, 3900, 4000, 4100, 4200};
   uint8_t reg;
   if (!ip5306Read(0x78, reg)) return 0;
@@ -133,12 +149,47 @@ static uint16_t batteryMillivolts() {
 }
 
 // 0 = on battery, 1 = charging, 2 = charger present / full.
-static uint8_t chargeState() {
+static uint8_t ip5306ChargeState() {
   uint8_t r70, r71;
   if (!ip5306Read(0x70, r70) || !ip5306Read(0x71, r71)) return 0;
   if (r70 & 0x08) return 1;
   if (r71 & 0x08) return 2;
   return 0;
+}
+
+static bool axp2101Init() {
+  uint8_t id, reg;
+  if (!axp2101Read(AXP2101_REG_IC_TYPE, id) || id != AXP2101_IC_TYPE) return false;
+  // VBAT ADC (reg 0x30 bit 0) and battery detection (reg 0x68 bit 0) are on by
+  // default; only write if a previous firmware switched them off.
+  if (axp2101Read(AXP2101_REG_ADC_CTRL, reg) && !(reg & 0x01)) pmuWrite(AXP2101_ADDR, AXP2101_REG_ADC_CTRL, reg | 0x01);
+  if (axp2101Read(AXP2101_REG_BAT_DET, reg) && !(reg & 0x01)) pmuWrite(AXP2101_ADDR, AXP2101_REG_BAT_DET, reg | 0x01);
+  return true;
+}
+
+// Registers 0x34/0x35: 13-bit VBAT, 1 mV per step (0 when no cell is fitted).
+static uint16_t axp2101BatteryMillivolts() {
+  uint8_t h, l;
+  if (!axp2101Read(AXP2101_REG_VBAT_H, h) || !axp2101Read(AXP2101_REG_VBAT_L, l)) return 0;
+  return ((uint16_t)(h & 0x1F) << 8) | l;
+}
+
+// Register 0x01 bits 7:5: 0 standby, 1 charging, 2 discharging.
+static uint8_t axp2101ChargeState() {
+  uint8_t s0, s1;
+  if (!axp2101Read(AXP2101_REG_STATUS2, s1)) return 0;
+  uint8_t mode = (s1 >> 5) & 0x07;
+  if (mode == 1) return 1;
+  if (mode == 2) return 0;
+  return (axp2101Read(AXP2101_REG_STATUS1, s0) && (s0 & 0x20)) ? 2 : 0;  // VBUS good, not charging: full
+}
+
+static uint16_t batteryMillivolts() {
+  return pmuKind == kPmuAxp2101 ? axp2101BatteryMillivolts() : pmuKind == kPmuIp5306 ? ip5306BatteryMillivolts() : 0;
+}
+
+static uint8_t chargeState() {
+  return pmuKind == kPmuAxp2101 ? axp2101ChargeState() : pmuKind == kPmuIp5306 ? ip5306ChargeState() : 0;
 }
 
 // --------------------------------------------------------------------- HTTPS
@@ -500,7 +551,13 @@ void setup() {
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   uint8_t dummy;
-  pmuOk = ip5306Read(0x78, dummy);  // probe for the IP5306
+  pmuKind = kPmuNone;
+  if (axp2101Init()) {
+    pmuKind = kPmuAxp2101;
+  } else if (ip5306Read(0x78, dummy)) {
+    pmuKind = kPmuIp5306;
+  }
+  pmuOk = pmuKind != kPmuNone;
 #if HAS_IMU
   imuOk = imu.begin(LIS3DH_ADDR) && imu.getDeviceID() == 0x33;
   if (imuOk) imu.setRange(LIS3DH_RANGE_2_G);

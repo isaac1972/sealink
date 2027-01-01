@@ -118,9 +118,9 @@ Tutto ciò che è radio (SX1262) e GPS (u-blox) è già a bordo; servono solo l'
 |---|---|---|
 | SX1262 | CS 18, DIO1 33, RST 23, BUSY 32, SCK 5, MISO 19, MOSI 27 | a bordo |
 | GPS NEO-6M | ESP32 RX 34 ← GPS TX, ESP32 TX 12 → GPS RX, 9600 baud | a bordo |
-| I2C | SDA **21**, SCL **22** | condiviso con l'IP5306 (0x75) |
+| I2C | SDA **21**, SCL **22** | condiviso con il PMU (AXP2101 a 0x34, oppure IP5306 a 0x75) |
 | LED | GPIO 4 (attivo basso) | lampeggia quando offline |
-| IP5306 | gestisce la 18650 e la carica via USB | letto via I2C (registri 0x70/0x71/0x78) |
+| PMU (AXP2101 / IP5306) | gestisce la 18650 e la carica via USB | letto via I2C: AXP2101 registri 0x00/0x01 (stato) e 0x34–0x35 (tensione, 1 mV per passo); IP5306 registri 0x70/0x71/0x78 |
 
 ### 2.1 LIS3DH (inclinazione / movimento)
 
@@ -143,7 +143,7 @@ Batteria servizi ── fusibile 1 A ── buck 12/24 V → 5 V (input ≥ 30 V
 ```
 
 - Buck con ingresso >= 30 V e protezione da transienti (gli alternatori spingono sopra i 15 V e i picchi superano i 30 V); uscita 5,0–5,2 V verificata al multimetro prima di collegare.
-- L'uscita 5 V va alla porta **USB-C** del T-Beam (adattatore USB-C "power only" o cavo sacrificato): l'IP5306 carica la 18650 e alimenta la scheda. Non saldare direttamente sul pin della batteria.
+- L'uscita 5 V va alla porta **USB-C** del T-Beam (adattatore USB-C "power only" o cavo sacrificato): il PMU (AXP2101 o IP5306) carica la 18650 e alimenta la scheda. Non saldare direttamente sul pin della batteria.
 - Posizione: in alto, zona asciutta, lontano dal motore e dal VHF; scatola IP66/IP67 con pressacavi e bustina di silica gel.
 
 ### 2.3 Cablaggio riassunto
@@ -187,5 +187,5 @@ Su Apple Silicon macOS blocca il compilatore CubeCell (x86_64, non notarizzato):
 3. **Risveglio sentina**: chiudere il contatto su GPIO2 → il pacchetto deve arrivare entro 2–3 s (tipo «evento» nel registro). Ripetere per GPIO3.
 4. **DS18B20**: confronto con un termometro; se il nodo segnala `Errore sensore`, verificare la resistenza di pull-up su `VEXT`.
 5. **Tensioni INA219/partitore**: confronto con il multimetro, ±3 %.
-6. **Gateway**: `Wire.scan()`/registro eventi con IMU e IP5306 trovati; primo fix GPS con antenna fuori casa (30 s–5 min); orologio validato (le ore nel registro diventano corrette).
+6. **Gateway**: `Wire.scan()`/registro eventi con IMU e PMU trovati (`gateway up: … pmu=1`); primo fix GPS con antenna fuori casa (30 s–5 min); orologio validato (le ore nel registro diventano corrette).
 7. **Assenza rete**: spegnere la saponetta 1 ora, riaccendere: i dati devono comparire retrodatati (qualità «uptime») senza buchi.

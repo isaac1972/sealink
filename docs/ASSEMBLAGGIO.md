@@ -78,6 +78,10 @@ Montali a base vuota, prima dell'elettronica:
 2. I pigtail IPEX→SMA hanno il jack SMA passaparete già sul cavo: la bussola va nel foro da 6,5 mm, rondella all'esterno e dado all'interno, con un velo di grasso al silicone sulla rondella. Il cavo rimane dentro la scatola.
 3. Controlla le etichette in rilievo sul bordo della flangia: hanno lo stesso significato su tutte le basi.
 
+> **PG5 non si trovano più in Europa** (i kit partono dal PG7). Al loro posto va il pressacavo metrico **M10**: stesso foro da 10–10,5 mm, testa di dimensioni simili; scegli quello con filetto da almeno 7 mm (4 mm di parete + dado) e campo cavi 3–6 mm. In alternativa si ordinano i PG5 dalla Cina.
+
+Il cavo Qwiic della testina è sottile (circa 1,5 mm): perché la guarnizione stringa, infila sul cavo un pezzo di **guaina termorestringente da 3 mm** nel tratto che resta dentro al pressacavo.
+
 | Etichetta | Significato | Passa | Parete |
 |---|---|---|---|
 | `1` | galleggiante sentina **basso** (GPIO2) | PG7 | sinistra |
@@ -150,6 +154,8 @@ Con il multimetro in continuità verifica ogni foro contro il reoforo della barr
 
 ### 2.5 La HTCC-AB01
 
+> Heltec ha dismesso la serie CubeCell (chip ASR6502 fuori produzione): la V2 si trova come scorte su AliExpress e dai rivenditori di mercato, non più nei negozi europei. Prima di ordinare chiedi al venditore la foto del connettore: deve essere USB-C.
+
 1. Salda due barre di 11 pin **maschio** ai pad della scheda: **pin lunghi attraverso i pad dal lato inferiore** (la base di plastica resta sotto la scheda), stagno sul lato componenti, dove i pin spuntano di circa 2 mm. I pin corti guardano in basso: sono quelli che entrano nelle barre femmina. La coppia di fori `1 2` al centro della scheda (GPIO7/GPIO6) resta libera.
 2. **Prova la scheda sul banco prima di montarla**: carica il firmware (§5.1) via USB-C con `DEBUG_SERIAL 1`, collega una Li-Po e verifica sul monitor seriale che legga la batteria e i sensori. Poi rimetti `DEBUG_SERIAL 0` e ricarica.
 
@@ -191,7 +197,7 @@ Per ricaricare la Li-Po: coperchio aperto e cavo USB-C **ad angolo retto** nel c
 
 ## 3. Testina SHT31 (× 3)
 
-1. Fai passare il cavo Qwiic da 500 mm attraverso il pressacavo PG5 della testina, **prima la spina**, poi stringi il pressacavo sul cavo.
+1. Fai passare il cavo Qwiic da 500 mm attraverso il pressacavo PG5 della testina, **prima la spina**, poi stringi il pressacavo sul cavo (con la guaina da 3 mm del §1.5, altrimenti la guarnizione non stringe su un cavo così sottile).
 2. Inserisci la spina in uno dei due connettori QT della scheda SHT31-D (indirizzo 0x44; il pin ADDR resta aperto).
 3. Appoggia la scheda nell'incasso del piedistallo, fori allineati, e fissala con 2–4 × M2 × 6 (fori pilota Ø1,6 già stampati).
 4. Bustina di silica gel, guarnizione, coperchio con 4 × M3 × 8.
@@ -208,7 +214,7 @@ Per ricaricare la Li-Po: coperchio aperto e cavo USB-C **ad angolo retto** nel c
 3. Copia `firmware/gateway/gateway-secret.example.h` in `gateway-secret.h` e inserisci Wi-Fi, `SERVER_URL` e token; per il primo collaudo metti `DEBUG_SERIAL 1` in `firmware/gateway/config.h`.
 4. Avvita le antenne LoRa e GPS e collegale alle due prese IPEX del T-Beam con i pigtail (mai accendere senza antenna LoRa).
 5. Carica il firmware con un cavo USB-C **con dati**: `firmware/tools/build.sh gateway --upload /dev/cu.usbserial-XXXX`. La porta si chiama `cu.usbserial-…` (ponte USB-seriale CP210x o CH9102): se non compare, installa il driver del ponte.
-6. Monitor seriale a 115200 baud: `gateway up: radio=1 imu=… pmu=…`. `radio=1` subito; `imu=1` con il LIS3DH collegato (§4.3); `pmu=1` con l'IP5306 (con la variante AXP2101 resta 0 e il firmware funziona senza la telemetria della 18650).
+6. Monitor seriale a 115200 baud: `gateway up: radio=1 imu=… pmu=…`. `radio=1` subito; `imu=1` con il LIS3DH collegato (§4.3); `pmu=1` con il gestore di energia della scheda (AXP2101 sui V1.2 venduti dal 2022, IP5306 sui primi: il firmware legge entrambi).
 
 ### 4.2 T-Beam nella scatola
 
@@ -317,7 +323,7 @@ La checklist completa è in `docs/CABLAGGIO.md` §4. In sintesi:
 2. LoRa nodo–gateway a 1 m, poi a 10 m attraverso pareti (RSSI −40…−90 dBm, SNR > 5 dB).
 3. Risveglio dai galleggianti: chiudi il contatto, il pacchetto «evento» arriva entro 2–3 s.
 4. DS18B20 e INA219 confrontati con il multimetro (±3 %).
-5. Gateway: radio, IMU, IP5306, fix GPS con l'antenna fuori casa, orologio validato.
+5. Gateway: radio, IMU, PMU (AXP2101 o IP5306), fix GPS con l'antenna fuori casa, orologio validato.
 6. Rete assente: spegni la saponetta per un'ora, riaccendila: i dati arrivano retrodatati senza buchi.
 7. Togli il 12 V al gateway: resta acceso sulla 18650; ricollegalo: passa in carica.
 

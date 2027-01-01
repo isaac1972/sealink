@@ -27,8 +27,20 @@
 #define PIN_I2C_SDA 21
 #define PIN_I2C_SCL 22
 #define PIN_LED 4  // active low
-#define IP5306_ADDR 0x75
+#define IP5306_ADDR 0x75  // PMU of the first V1.2 boards
+#define AXP2101_ADDR 0x34  // PMU of the V1.2 boards sold since about 2022
+#define AXP2101_IC_TYPE 0x4A  // value of AXP2101 register 0x03
+#define AXP2101_REG_STATUS1 0x00  // bit 3 cell present, bit 5 VBUS good
+#define AXP2101_REG_STATUS2 0x01  // bits 7:5 charge mode, bits 2:0 charge phase
+#define AXP2101_REG_IC_TYPE 0x03
+#define AXP2101_REG_ADC_CTRL 0x30  // bit 0 VBAT ADC enable
+#define AXP2101_REG_VBAT_H 0x34  // 13-bit cell voltage, 1 mV per step
+#define AXP2101_REG_VBAT_L 0x35
+#define AXP2101_REG_BAT_DET 0x68  // bit 0 battery detection enable
 #define LIS3DH_ADDR 0x18
+
+// Which power-management chip answered on the I2C bus (0 = none).
+enum PmuKind : uint8_t { kPmuNone = 0, kPmuIp5306, kPmuAxp2101 };
 
 // ------------------------------------------------------------------ timing
 // Routine batches every 5 minutes; EVENT/ALARM packets are sent at once.

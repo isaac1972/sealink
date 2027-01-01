@@ -21,7 +21,7 @@ Sistema modulare per sorvegliare una barca da remoto: batterie, sentina, clima, 
 | `server/` | Backend FastAPI + SQLite WAL, API, dashboard (Jinja2 + HTMX + Chart.js + Leaflet), CLI, test |
 | `tools/simulate_gateway.py` | Simulatore di gateway: provvede dati realistici e scenari (allagamento, deriva, inclinazione…) |
 | `case/` | Contenitori stampati in 3D: 11 STL pronti in `stl/`, generatore parametrico, render e sezioni in `anteprime/`, quote in `QUOTATURA.md`, istruzioni di stampa in `README.md` |
-| `docs/` | `LISTA_SPESA.md` (BOM completa con prezzi indicativi), `ASSEMBLAGGIO.md` (procedura passo-passo, installazione a bordo, collaudo), `CABLAGGIO.md` (collegamenti pin-pin, checklist a banco), `PROTOCOLLO.md` (specifiche byte per byte), `DEPLOY.md` (VPS) |
+| `docs/` | `LISTA_SPESA.html` (checklist acquisti interattiva con link ai prodotti esatti), `LISTA_SPESA.md` (BOM in tabelle), `ASSEMBLAGGIO.md` (procedura passo-passo, installazione a bordo, collaudo), `CABLAGGIO.md` (collegamenti pin-pin, checklist a banco), `PROTOCOLLO.md` (specifiche byte per byte), `DEPLOY.md` (VPS) |
 
 ## Avvio rapido (senza hardware)
 
@@ -60,7 +60,9 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 
 ## Hardware: lista della spesa, scatole stampate, assemblaggio
 
-* `docs/LISTA_SPESA.md` — tutto quello che serve per 1 gateway + 3 nodi con testine SHT31, con quantità, specifiche esatte, dove comprarlo e prezzi indicativi (nucleo ≈ 480 €, attrezzi ≈ 225 € se mancano).
+* `docs/LISTA_SPESA.html` — la lista della spesa **interattiva**: caselle da spuntare salvate nel browser, totali, filtri (Fase 1, facoltativi), anteprime dei pezzi da stampare e per ogni voce il **link al prodotto esatto** con il grado di verifica (scheda controllata ✓ / visto nei risultati ~). È generata da `tools/build_lista_spesa_html.py`, che contiene anche i prezzi.
+* `docs/LISTA_SPESA.md` — la stessa lista in forma tabellare: quantità, specifiche esatte e note di revisione (i prezzi veri sono nell'HTML: con i prodotti collegati il nucleo viene ≈ 770 €, gli attrezzi ≈ 400 € se mancano).
+* `docs/SPESA-LISTA.md`, `docs/SPESA-LISTA.html` e `docs/SPESA-FASE1.html` — la prima checklist (link di ricerca; la versione HTML ha lo stato a tre passi «da fare → ordinato → arrivato»; `SPESA-FASE1` è la lista corta della Fase 1). Tenute come riferimento: per ordinare usare `LISTA_SPESA.html`, che ha il link al prodotto esatto per tutte le voci.
 * `case/` — gli 11 pezzi STL da stampare in PETG (basi, coperchi, testine, tappi, pezzo di collaudo) progettati sulle quote reali delle schede: tre varianti di base nodo (cabina, sentina, batterie), gateway con vasca 18650 e vaschetta del buck, testina SHT31 ventilata. `generate_cases.py` li rigenera cambiando ogni quota; `QUOTATURA.md` e `anteprime/` hanno i numeri e le sezioni.
 * `docs/ASSEMBLAGGIO.md` — dalla stampa dei contenitori al collaudo a bordo: guarnizioni e pressacavi, millefori con la HTCC-AB01 a innesto (tabelle foro-per-foro), batteria Li-Po e verifica di polarità, testine, gateway (T-Beam, LIS3DH, buck, USB-C), firmware per ogni nodo, installazione e collaudo.
 
@@ -68,7 +70,7 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 
 **Nodo** — deep sleep (RAM mantenuta), heartbeat ogni 15 min, risveglio immediato dai galleggianti (o polling ogni 5 min come ripiego), letture SHT31/DS18B20/INA219/partitore, batteria propria, capability riportate al server, pacchetti binari 10–59 byte con CRC-8.
 
-**Gateway** — ricezione LoRa con RSSI/SNR, GPS (posizione, satelliti), inclinazione LIS3DH con baseline e debounce, batteria tampone via IP5306, orologio da NTP → GPS → server, coda in RAM + backlog su LittleFS sopravvive ai riavvii, batch HTTPS con TLS verificato (ISRG Root X1 pinato) e keep-alive, watchdog, invio immediato per eventi/allarmi.
+**Gateway** — ricezione LoRa con RSSI/SNR, GPS (posizione, satelliti), inclinazione LIS3DH con baseline e debounce, batteria tampone via PMU (AXP2101 o IP5306), orologio da NTP → GPS → server, coda in RAM + backlog su LittleFS sopravvive ai riavvii, batch HTTPS con TLS verificato (ISRG Root X1 pinato) e keep-alive, watchdog, invio immediato per eventi/allarmi.
 
 **Server** — ingest autenticato con token (hash SHA-256, revocabile), de-duplicazione `(nodo, boot, seq, ts)`, risoluzione dei timestamp (orologio / uptime / ora server), punto di rugiada calcolato lato server, registro eventi (riavvii, avvii pompa), 16 regole di allarme con profili **Porto / Navigazione / Rimessaggio**, antifalso-positivo (posizione e inclinazione richiedono 2 campioni consecutivi), cooldown per severità, escalation, conferma, coda notifiche persistente con backoff (Telegram, SMTP), watchdog offline (un gateway morto produce un solo allarme, non uno per nodo), ruoli proprietario/skipper/meccanico/ospite, storico con bucketing automatico, retention.
 
@@ -83,11 +85,13 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 | Dashboard | ✅ verificata in browser | refresh mappa live, PWA/notifiche push |
 | Firmware nodo | ✅ compila per HTCC-AB01 V2 (default e tutti i sensori) | **test a banco** (docs/CABLAGGIO.md §4): µA di sonno, risveglio GPIO, portata LoRa |
 | Contenitori STL | ✅ 11 pezzi: solidi chiusi, un corpo, ~80 punti di controllo, sezioni verificate | **stampa del collaudo fori**, poi i pezzi; misura di teste e dadi dei pressacavi reali |
-| Firmware gateway | ✅ compila per T-Beam V1.2 | **test a banco**: I2C IP5306/LIS3DH, fix GPS, coda offline, 30 giorni in barca (Fase 5) |
+| Firmware gateway | ✅ compila per T-Beam V1.2 | **test a banco**: I2C PMU (AXP2101)/LIS3DH, fix GPS, coda offline, 30 giorni in barca (Fase 5) |
 | LTE (SIM7080G) | ⏳ non incluso | fase 2: trasporto alternativo con intervallo di uplink più lungo |
 
 ### Correzioni al piano Gemini applicate
 - T-Beam V1.2: pin **BUSY = 32** (non 26).
+- T-Beam V1.2: il gestore di energia dei V1.2 venduti dal 2022 è l'**AXP2101** (I2C 0x34), non l'IP5306 dei primi lotti (0x75). Il firmware riconosce entrambi e legge tensione e stato di carica della 18650 da ciascuno.
+- HTCC-AB01 V2: **Heltec ha dismesso la serie CubeCell** (ASR6502 fuori produzione). Firmware e contenitori restano misurati su questa scheda: le scorte si trovano su AliExpress; cambiarla significa rifare millefori, case e firmware del nodo.
 - HTCC-AB01: **un solo ADC** esterno → due canali batteria richiedono due INA219. Sensori alimentati dal pad **`VEXT`** (commutato dal firmware, spento nel sonno), mai da `VDD`/`3V3` che sono sempre attivi.
 - HTCC-AB01: l'ingresso batteria è un gestore di carica per **Li-Po 3,7 V** su JST SH1.25 (soglie 3,60 V nel firmware, 3,55 V nel server), non celle non ricaricabili.
 - La revisione di riferimento è la **HTCC-AB01 V2** (USB-C, CP2102, 40,64 × 22,86 mm): firmware compilato con `CubeCell-Board-V2`, contenitori e millefori misurati su di essa.
