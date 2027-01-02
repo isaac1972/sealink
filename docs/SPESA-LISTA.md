@@ -1,5 +1,7 @@
 # 🛒 Lista della spesa — sealink (checklist acquisti)
 
+> **⚠️ SUPERSEDED (gen 2027).** Questa lista è per la **generazione HTCC-AB01**. La BOM di produzione (RAK4630 + T-Beam V1.1 + sensori I2C standard) è `docs/BOM-PRODUZIONE.md`; la lista interattiva con i link verificati è `docs/SPESA-LISTA.html` → pubblicata su [sealink.dev/lista-spesa](https://sealink.dev/lista-spesa/).
+>
 > **Versione aggiornata:** la checklist interattiva con i link al prodotto esatto è [`SPESA-LISTA.html`](SPESA-LISTA.html) (si apre nel browser, le caselle restano salvate, c'è anche l'elenco dei pezzi da stampare). Questo file è la prima versione con i link di ricerca.
 >
 > **Per partire subito (Fase 1):** gateway + 1 nodo + filamento + attrezzi essentiali, **un prodotto consigliato per voce** (~20 voci, niente da scegliere) → [`SPESA-FASE1.html`](SPESA-FASE1.html). Le scatole si stampano da `case/stl/`.

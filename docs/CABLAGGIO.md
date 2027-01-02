@@ -1,5 +1,7 @@
 # Cablaggio e montaggio
 
+> **⚠️ Gen 2027 (RAK4630).** Il cablaggio qui sotto è per la **generazione HTCC-AB01 / T-Beam V1.2**. Per il nodo RAK4630 (WisBlock) i pin sono in `firmware/node-rak/config.h` (SX1262 `P1_10`/`P1_15`/`P1_06`/`P1_14`, I2C `P0_13`/`P0_14`, confermati dal datasheet) + base board RAK19007 (connettore 40 pin: I2C1 pin 19/20, AIN0/1 pin 21/22, IO1–IO6 pin 29/30/31/32/37/38). Sensori breakout I2C standard (SHT30/SHT31, INA219) con saldatura diretta, non STEMMA QT/Qwiic. BOM: `docs/BOM-PRODUZIONE.md`.
+
 Correzioni al piano iniziale, verificate sui documenti ufficiali (Heltec `CubeCell-Arduino` e datasheet HTCC-AB01 V2 Rev 1.1, LilyGO `utilities.h` e modello STEP del T-Beam):
 
 1. **T-Beam V1.2**: il pin **BUSY** dell'SX1262 è il **GPIO 32** (non 26; il 26 è DIO0 dei moduli SX127x). Il firmware usa CS 18, DIO1 33, RST 23, BUSY 32.

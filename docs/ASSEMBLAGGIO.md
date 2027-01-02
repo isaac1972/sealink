@@ -1,5 +1,7 @@
 # Assemblaggio e installazione
 
+> **⚠️ Gen 2027 (RAK4630).** La procedura qui sotto è per la **generazione HTCC-AB01 / T-Beam V1.2**. Il nodo RAK4630 (WisBlock + base board RAK19007) mantiene la stessa architettura (3 nodi + 1 gateway) ma scheda, pin e contenitori STL sono in revisione: vedi `firmware/node-rak/` + `docs/BOM-PRODUZIONE.md`. I contenitori STL attuali sono per la HTCC-AB01 e saranno rigenerati per il RAK4630.
+
 Procedura passo-passo per costruire l'impianto descritto nel README — **1 gateway** (LilyGO T-Beam V1.2) e **3 nodi** (Heltec HTCC-AB01 V2: cabina, sentina + vano motore, batterie), ognuno con la sua testina SHT31 — poi installarlo a bordo e collaudarlo.
 
 | Documento | Cosa contiene |

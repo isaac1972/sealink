@@ -1,5 +1,7 @@
 # Lista della spesa
 
+> **⚠️ SUPERSEDED (gen 2027).** Lista per la **generazione HTCC-AB01**. La BOM di produzione (RAK4630) è `docs/BOM-PRODUZIONE.md`; la lista interattiva è `docs/SPESA-LISTA.html` → [sealink.dev/lista-spesa](https://sealink.dev/lista-spesa/).
+
 Tutto quello che serve per un impianto completo: **1 gateway + 3 nodi** (cabina, sentina + vano motore, batterie) con testine SHT31 esterne, più il materiale per stampare le scatole e il necessario per il server. I prezzi sono quelli dei prodotti collegati in `LISTA_SPESA.html` (IVA inclusa dove indicato, dicembre 2026 – gennaio 2027): cambiano tra venditori.
 
 Come è organizzata: le tabelle §1–§3 sono la spesa stretta («nucleo»); §4 è il filamento; §5 gli attrezzi (se già li hai, salta); §6 server e opzioni. In fondo i totali.
