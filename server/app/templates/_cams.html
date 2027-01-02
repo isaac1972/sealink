@@ -8,14 +8,15 @@
       {% if c.has_image %}
       <img src="/boats/{{ ctx.boat.id }}/cams/{{ c.id }}/snapshot.jpg?ts={{ c.fetched_at or 0 }}" alt="Snapshot {{ c.name }}" loading="lazy">
       {% else %}
-      <div class="cam-empty">nessuna immagine{% if c.error %} · {{ c.error }}{% endif %}</div>
+      <div class="cam-empty"><span class="cam-empty-ico">📹</span><span>{{ "cam non configurata" if c.configured else "segnaposto — nessuna cam collegata" }}</span></div>
       {% endif %}
       <figcaption>
         <span class="cam-name">
           <strong>{{ c.name }}</strong>
-          {% if c.online %}<span class="dot dot-ok"></span><span class="small ok">online</span>{% else %}<span class="dot dot-crit"></span><span class="small crit">offline</span>{% endif %}
+          {% if not c.configured %}<span class="small muted">segnaposto</span>
+          {% elif c.online %}<span class="dot dot-ok"></span><span class="small ok">online</span>{% else %}<span class="dot dot-crit"></span><span class="small crit">offline</span>{% endif %}
         </span>
-        <span class="small muted">{% if c.fetched_at %}ultimo snapshot {{ c.fetched_at|ts }}{% else %}mai pollato{% endif %}</span>
+        <span class="small muted">{% if not c.configured %}configura cams.json per attivarla{% elif c.fetched_at %}ultimo snapshot {{ c.fetched_at|ts }}{% else %}mai pollato{% endif %}</span>
         {% if c.stream and go2rtc_url %}<a class="btn btn-secondary btn-sm" href="{{ go2rtc_url }}/stream.html?src={{ c.stream }}" target="_blank" rel="noopener">▶ live</a>{% endif %}
       </figcaption>
     </figure>

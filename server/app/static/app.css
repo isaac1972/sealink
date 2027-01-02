@@ -173,3 +173,5 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 .cam-empty{display:flex;align-items:center;justify-content:center;height:150px;background:#0b111a;color:var(--mute, #8fa3b6);font-size:.85rem;padding:0 12px;text-align:center}
 .cam-tile figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;flex-wrap:wrap}
 .cam-tile .cam-name{display:inline-flex;align-items:center;gap:6px}
+.cam-empty{flex-direction:column;gap:6px}
+.cam-empty-ico{font-size:2rem;opacity:.55}

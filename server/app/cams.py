@@ -164,6 +164,7 @@ class Poller:
                     "name": cam.name,
                     "stream": cam.stream,
                     "online": st.online,
+                    "configured": bool(cam.snapshot),
                     "fetched_at": st.fetched_at,
                     "error": st.error,
                     "size": st.size,

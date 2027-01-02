@@ -99,9 +99,10 @@ stream:
 
 ## Demo senza hardware
 
-`tools/simulate_gateway.py --setup` semina due cam demo (snapshot sintetici in
-`server/app/static/demo/`, URL `file://`) così la sezione "Camere" della dashboard è viva anche
-senza telecamere: è ciò che si vede negli screenshot di sealink.dev.
+`tools/simulate_gateway.py --setup` semina due cam demo come **segnaposti**
+(`Camera interna` / `Camera esterna`, senza snapshot): le tile mostrano lo stato
+"segnaposto" finché una cam vera non è configurata in `cams.json`. È lo stato che
+si vede negli screenshot di sealink.dev.
 
 ## Riferimenti
 

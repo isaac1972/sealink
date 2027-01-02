@@ -179,31 +179,13 @@ def setup(data_dir: str | None) -> int:
     for node_id, spec in NODES.items():
         services.rename_node(conn, boat_id, node_id, spec["name"])
     gateway_id, token = services.provision_gateway(conn, boat_id, "T-Beam simulato")
-    # Demo IP cams: synthetic snapshots in the data dir (file:// URLs) so the
-    # dashboard camera tiles show real polling without physical hardware.
-    import shutil
-    from pathlib import Path
-
-    demo_src = Path(__file__).resolve().parent.parent / "server" / "app" / "static" / "demo"
-    cams_dir = settings.data_dir / "cams"
-    entries = []
-    for cam_id, cam_name in (("cabina", "Cabina"), ("poppa", "Poppa / esterna")):
-        src = demo_src / f"cam-{cam_id}.jpg"
-        if src.exists():
-            cams_dir.mkdir(parents=True, exist_ok=True)
-            dst = cams_dir / f"cam-{cam_id}.jpg"
-            shutil.copyfile(src, dst)
-            entries.append(
-                {
-                    "id": cam_id,
-                    "name": cam_name,
-                    "boat_id": boat_id,
-                    "snapshot": dst.as_uri(),
-                    "stream": f"sealink-{cam_id}",
-                }
-            )
-    if entries:
-        (settings.data_dir / "cams.json").write_text(json.dumps(entries, indent=2) + "\n")
+    # Demo IP cams as placeholders (internal/external): tiles show the
+    # "segnaposto" state until a real camera is configured in cams.json.
+    entries = [
+        {"id": "interna", "name": "Camera interna", "boat_id": boat_id, "stream": "sealink-interna"},
+        {"id": "esterna", "name": "Camera esterna", "boat_id": boat_id, "stream": "sealink-esterna"},
+    ]
+    (settings.data_dir / "cams.json").write_text(json.dumps(entries, indent=2) + "\n")
     conn.close()
     print(f"Demo pronto. Login: {email} / demo-password   barca id {boat_id}")
     print(f"URL ingest: {settings.origin}/api/v1/ingest")
