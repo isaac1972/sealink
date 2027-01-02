@@ -20,6 +20,15 @@ services:
       timeout: 10s
       retries: 3
 
+  go2rtc:
+    image: alexxit/go2rtc:latest
+    restart: unless-stopped
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro
+    expose:
+      - "8554" # RTSP (internal only)
+      - "9700" # Web UI / API — expose via LAN/Tailscale/tunnel, never publicly
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped

@@ -31,6 +31,8 @@ class Settings:
     telegram_bot_token: str = ""
     smtp_url: str = ""
     email_from: str = "sealink@localhost"
+    cams_interval: int = 60
+    go2rtc_url: str = ""
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -55,6 +57,8 @@ class Settings:
             telegram_bot_token=os.environ.get("SEALINK_TELEGRAM_BOT_TOKEN", ""),
             smtp_url=os.environ.get("SEALINK_SMTP_URL", ""),
             email_from=os.environ.get("SEALINK_EMAIL_FROM", "sealink@localhost"),
+            cams_interval=_int("SEALINK_CAMS_INTERVAL", 60),
+            go2rtc_url=os.environ.get("SEALINK_GO2RTC_URL", ""),
         )
 
     def require_data_dir(self) -> None:

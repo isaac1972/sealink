@@ -38,6 +38,10 @@
     {% include "_state.html" %}
   </section>
 
+  <section id="cams-panel" hx-get="/boats/{{ state.id }}/fragments/cams" hx-trigger="every 30s" hx-swap="outerHTML">
+    {% include "_cams.html" %}
+  </section>
+
   <div class="grid-2">
     <div class="card">
       <div class="card-head"><h2><span class="icon">📍</span> Posizione</h2>

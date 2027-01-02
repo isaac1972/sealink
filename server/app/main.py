@@ -6,6 +6,7 @@ Run with:  uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 from __future__ import annotations
 
 import logging
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import alerts, db, notify
+from . import alerts, cams, db, notify
 from .routes import api, auth, pages
 from .settings import Settings
 
@@ -40,14 +41,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     alerts.configure(settings.base_url, telegram=bool(settings.telegram_bot_token), email=bool(settings.smtp_url))
     worker = notify.Worker(settings)
+    cams_registry = cams.Registry(settings.data_dir)
+    cams_poller = cams.Poller(cams_registry, interval=settings.cams_interval)
+
+    def _cam_event(cam: cams.Cam, online: bool) -> None:
+        """Log camera online/offline transitions in the boat event registry."""
+        if cam.boat_id is None:
+            return
+        conn = db.connect(settings.db_path)
+        try:
+            conn.execute(
+                "INSERT INTO events (boat_id, node_id, at, kind, message) VALUES (?, NULL, ?, 'cam', ?)",
+                (cam.boat_id, int(time.time()), f"Camera {cam.name}: {'online' if online else 'offline'}"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    cams_poller.event_hook = _cam_event
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if settings.start_worker:
             worker.start()
+            cams_poller.start()
         try:
             yield
         finally:
+            cams_poller.stop()
             if worker.is_alive():
                 worker.stop()
                 worker.join(timeout=5)
@@ -55,6 +76,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="sealink", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.worker = worker
+    app.state.cams_registry = cams_registry
+    app.state.cams_poller = cams_poller
     templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
     templates.env.globals["RULES"] = alerts.RULES
     templates.env.filters["ts"] = pages.format_ts

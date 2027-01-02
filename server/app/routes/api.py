@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
 
 from .. import alerts, db, ingest, security, services
 from ..codec import BATCH_MAX_LEN, ProtocolError
@@ -207,3 +208,22 @@ def revoke_gateway(boat_id: int, gateway_id: str, ctx: security.BoatContext = De
         raise HTTPException(404, "Gateway non trovato")
     services.revoke_gateway(conn, gateway_id)
     return {"ok": True}
+
+
+@router.get("/boats/{boat_id}/cams")
+def boat_cams(request: Request, ctx: security.BoatContext = Depends(security.view_boat)):
+    """Configured IP cameras with their polling status."""
+    return request.app.state.cams_poller.view(ctx.boat["id"])
+
+
+@router.get("/boats/{boat_id}/cams/{cam_id}/snapshot.jpg")
+def boat_cam_snapshot(request: Request, cam_id: str, ctx: security.BoatContext = Depends(security.view_boat)):
+    """Last good snapshot of a camera (session-authenticated proxy)."""
+    registry = request.app.state.cams_registry
+    cam = next((c for c in registry.cams(ctx.boat["id"]) if c.id == cam_id), None)
+    if cam is None:
+        raise HTTPException(404, "camera sconosciuta")
+    data = request.app.state.cams_poller.snapshot(cam_id)
+    if data is None:
+        raise HTTPException(404, "nessuna immagine disponibile")
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

@@ -1,0 +1,27 @@
+<div class="card">
+  <div class="card-head"><h2><span class="icon">📹</span> Camere</h2>
+    <span class="small muted">IP cam di terze parti · snapshot periodici · live via go2rtc</span></div>
+  {% if cams %}
+  <div class="cams-grid">
+    {% for c in cams %}
+    <figure class="cam-tile">
+      {% if c.has_image %}
+      <img src="/boats/{{ ctx.boat.id }}/cams/{{ c.id }}/snapshot.jpg?ts={{ c.fetched_at or 0 }}" alt="Snapshot {{ c.name }}" loading="lazy">
+      {% else %}
+      <div class="cam-empty">nessuna immagine{% if c.error %} · {{ c.error }}{% endif %}</div>
+      {% endif %}
+      <figcaption>
+        <span class="cam-name">
+          <strong>{{ c.name }}</strong>
+          {% if c.online %}<span class="dot dot-ok"></span><span class="small ok">online</span>{% else %}<span class="dot dot-crit"></span><span class="small crit">offline</span>{% endif %}
+        </span>
+        <span class="small muted">{% if c.fetched_at %}ultimo snapshot {{ c.fetched_at|ts }}{% else %}mai pollato{% endif %}</span>
+        {% if c.stream and go2rtc_url %}<a class="btn btn-secondary btn-sm" href="{{ go2rtc_url }}/stream.html?src={{ c.stream }}" target="_blank" rel="noopener">▶ live</a>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">Nessuna camera configurata: aggiungi <code>cams.json</code> nella data dir — guida in <code>docs/CAMERE-IP.md</code>.</p>
+  {% endif %}
+</div>

@@ -6,7 +6,7 @@ import urllib.parse
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from .. import alerts, codec, db, security, services
 from ..security import get_db, get_settings
@@ -57,6 +57,8 @@ def _dashboard_context(request: Request, ctx: security.BoatContext, conn) -> dic
         "state": state,
         "view": services.dashboard_view(state),
         "events": services.events(conn, ctx.boat["id"], 30),
+        "cams": request.app.state.cams_poller.view(ctx.boat["id"]),
+        "go2rtc_url": request.app.state.settings.go2rtc_url,
         "series": series,
         "chart_json": db.dumps({"boat_id": state["id"], "series": series, "default": default_index}),
         "map_json": db.dumps(
@@ -90,6 +92,33 @@ def fragment_alerts(request: Request, ctx: security.BoatContext = Depends(securi
 @router.get("/boats/{boat_id}/fragments/events", response_class=HTMLResponse)
 def fragment_events(request: Request, ctx: security.BoatContext = Depends(security.view_boat), conn=Depends(get_db)):
     return render(request, "_events.html", {"ctx": ctx, "events": services.events(conn, ctx.boat["id"], 30)})
+
+
+@router.get("/boats/{boat_id}/fragments/cams", response_class=HTMLResponse)
+def fragment_cams(request: Request, ctx: security.BoatContext = Depends(security.view_boat)):
+    """Camera tiles fragment (HTMX auto-refresh)."""
+    return render(
+        request,
+        "_cams.html",
+        {
+            "ctx": ctx,
+            "cams": request.app.state.cams_poller.view(ctx.boat["id"]),
+            "go2rtc_url": request.app.state.settings.go2rtc_url,
+        },
+    )
+
+
+@router.get("/boats/{boat_id}/cams/{cam_id}/snapshot.jpg")
+def cam_snapshot(request: Request, cam_id: str, ctx: security.BoatContext = Depends(security.view_boat)):
+    """Last good snapshot of a camera (session-authenticated proxy; hides cam creds)."""
+    registry = request.app.state.cams_registry
+    cam = next((c for c in registry.cams(ctx.boat["id"]) if c.id == cam_id), None)
+    if cam is None:
+        raise HTTPException(status_code=404, detail="camera sconosciuta")
+    data = request.app.state.cams_poller.snapshot(cam_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="nessuna immagine disponibile")
+    return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/boats/{boat_id}/settings", response_class=HTMLResponse)

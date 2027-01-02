@@ -1,0 +1,18 @@
+# go2rtc: RTSP in -> WebRTC/HLS out, per il live view delle IP cam nella dashboard.
+#
+# Un stream per camera. Il pulsante "live" della dashboard linka a
+# {SEALINK_GO2RTC_URL}/stream.html?src=<nome-stream> quando SEALINK_GO2RTC_URL e' impostato.
+#
+# Esporre go2rtc SOLO via LAN/Tailscale o tunnel: non pubblicarlo su internet.
+# Le credenziali RTSP stanno qui: non committare il file con password reali
+# (usare un go2rtc.yaml locale gitignored, o secret via env del container).
+log:
+  level: info
+
+stream: {}
+  # sealink-cabina:
+  #   src:
+  #     - rtsp://utente:password@192.168.1.50:554/stream1
+  # sealink-poppa:
+  #   src:
+  #     - rtsp://utente:password@192.168.1.51:554/stream1
