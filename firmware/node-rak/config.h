@@ -61,36 +61,50 @@
 #define INA219_CH1 kVbatEngine
 
 // ============================================================ RAK4630 PINS
-// ⚠️  VERIFY against the RAK4630 schematic / the WisBlock base-board pin map
-//     before flashing. The values below are a starting point: the SX1262 is
-//     wired to the nRF52840 over SPI on the RAK4630 core; confirm CS / DIO1 /
-//     RESET / BUSY and the I2C / 1-Wire / GPIO pins on YOUR base board.
-//     Sources: docs.rakwireless.com (RAK4630 + base board), WisBlock schematic.
+// CONFIRMED from the RAK4630 datasheet
+// (docs.rakwireless.com/product-categories/wisduo/rak4630-module/datasheet)
+// + the "Interface Access" guide. Pin format: nRF52840 P-name with the dot
+// replaced by an underscore (P1.10 -> P1_10), per the RAKwireless convention.
+//
+// SX1262 (wired to the nRF52840 INSIDE the RAK4630 core — fixed, not on the
+// base board):  NSS/CS=P1.10  DIO1=P1.15  NRESET=P1.06  BUSY=P1.14
+//   (SCK=P1.11  MOSI=P1.12  MISO=P1.13;  DIO2->antenna switch, DIO3->TCXO,
+//    use the SX1262 DCDC regulator, not the LDO)
+// I2C (RAK4630 main bus, broken out by the WisBlock base board): SDA=P0.13 SCL=P0.14
+//   (2nd bus I2C_2: SDA=P0.24 SCL=P0.25)
+//
+// ⚠️ Base-board-dependent (RAK19007 / your WisBlock base) — VERIFY on hardware:
+//   sensor-power rail, VBAT ADC, 1-Wire (DS18B20), bilge-float GPIOs.
+//   WisBlock base connector: I2C1=pin19/20, AIN0/1=pin21/22, IO1..IO6=pin29/30/31/32/37/38.
 #ifndef PIN_SX1262_CS
-#define PIN_SX1262_CS   (-1)       // VERIFY: SX1262 NSS/CS  (nRF52840 GPIO)
+#define PIN_SX1262_CS   P1_10      // SX1262 NSS/CS  (datasheet P1.10)
 #endif
 #ifndef PIN_SX1262_DIO1
-#define PIN_SX1262_DIO1 (-1)       // VERIFY: SX1262 DIO1    (nRF52840 GPIO)
+#define PIN_SX1262_DIO1 P1_15      // SX1262 DIO1    (datasheet P1.15)
 #endif
 #ifndef PIN_SX1262_RST
-#define PIN_SX1262_RST  (-1)       // VERIFY: SX1262 RESET   (nRF52840 GPIO)
+#define PIN_SX1262_RST  P1_06      // SX1262 NRESET  (datasheet P1.06)
 #endif
 #ifndef PIN_SX1262_BUSY
-#define PIN_SX1262_BUSY (-1)       // VERIFY: SX1262 BUSY    (nRF52840 GPIO)
+#define PIN_SX1262_BUSY P1_14      // SX1262 BUSY    (datasheet P1.14)
 #endif
-// I2C (SHT30/SHT31 + INA219) on the WisBlock base-board I2C bus.
+// I2C (SHT30/SHT31 + INA219) on the RAK4630 main I2C bus.
 #ifndef PIN_WIRE_SDA
-#define PIN_WIRE_SDA    (-1)       // VERIFY: SDA (default nRF52840 WisBlock I2C)
+#define PIN_WIRE_SDA    P0_13      // I2C SDA (datasheet P0.13/I2C_SDA)
 #endif
 #ifndef PIN_WIRE_SCL
-#define PIN_WIRE_SCL    (-1)       // VERIFY: SCL
+#define PIN_WIRE_SCL    P0_14      // I2C SCL (datasheet P0.14/I2C_SCL)
 #endif
 // Sensor power rail (the WisBlock equivalent of the CubeCell "Vext"): enable
 // only while reading so nothing but the MCU draws current while asleep.
+// ⚠️ VERIFY: your WisBlock base board may not have a switched sensor rail; if the
+//   sensors sit on an always-on 3V3 you may need a base-board IO to gate them.
 #ifndef PIN_SENSOR_POWER
 #define PIN_SENSOR_POWER (-1)      // VERIFY: base-board sensor/IO power enable
 #endif
-// Battery voltage ADC on the base board ( WisBlock VBAT divider ).
+// Battery voltage ADC on the base board (WisBlock VBAT divider).
+// ⚠️ VERIFY: RAK4630 ADC inputs are AIN2=P0.04, AIN3=P0.05, AIN7=P0.31; the base
+//   board routes VBAT to one of the WisBlock AIN0/AIN1 (connector pin 21/22).
 #ifndef PIN_VBAT_ADC
-#define PIN_VBAT_ADC    A13        // VERIFY: base-board battery ADC (nRF52840 A13 typical)
+#define PIN_VBAT_ADC    P0_04      // VERIFY: base-board battery ADC (candidate AIN2)
 #endif
