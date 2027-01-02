@@ -2,6 +2,8 @@
 
 Sistema modulare per sorvegliare una barca da remoto: batterie, sentina, clima, gelo, posizione GPS, movimento/inclinazione. Nodi a batteria parlano in LoRa con un gateway di bordo (LilyGO T-Beam), che invia dati compatti via Wi-Fi a un piccolo VPS dove girano backend multi-utente, motore di allarmi e dashboard web.
 
+> **⚠️ Revisione hardware (gen 2027) — in corso.** Il nodo passa da Heltec CubeCell HTCC-AB01 V2 a **RAK WisBlock RAK4630** (nRF52840 + SX1262, 868 MHz EU868) su base board **RAK19007**; i sensori diventano **breakout I2C standard** (SHT30/SHT31, INA219, DS18B20) con saldatura diretta, non STEMMA QT/Qwiic. Il gateway resta LilyGO **T-Beam V1.1** (SX1262 868, PMU AXP2101/IP5306). La BOM di produzione è in **`docs/BOM-PRODUZIONE.md`**, la lista spesa interattiva in **`docs/SPESA-LISTA.html`** (pubblicata su [sealink.dev/lista-spesa](https://sealink.dev/lista-spesa/)). I riferimenti a HTCC-AB01 / CubeCell / VEXT / STEMMA QT nei docs più vecchi descrivono la **generazione precedente**.
+
 ```
 [Nodo 1 · Cabina]        SHT31 (T/RH)                              ──LoRa 869,525 MHz──┐
 [Nodo 2 · Sentina]       SHT31 + 2 galleggianti + sonda DS18B20    ──LoRa 869,525 MHz──┼──▶ Gateway T-Beam (GPS, LIS3DH, 18650, coda offline su flash)
@@ -15,8 +17,9 @@ Sistema modulare per sorvegliare una barca da remoto: batterie, sentina, clima, 
 | Percorso | Contenuto |
 |---|---|
 | `protocol/boatmon_protocol.h` | Formato binario v1, **unica fonte di verità** (nodo + gateway + test su PC) |
-| `firmware/node/` | Firmware del nodo sensore (Heltec CubeCell **HTCC-AB01 V2**), deep sleep, risveglio da galleggianti |
-| `firmware/gateway/` | Firmware del gateway (LilyGO T-Beam V1.2): LoRa RX, GPS, IMU, Wi-Fi, coda offline, HTTPS |
+| `firmware/node/` | Firmware nodo **Heltec CubeCell HTCC-AB01 V2** (generazione precedente) |
+| `firmware/node-rak/` | Firmware nodo **RAK WisBlock RAK4630** (nRF52840 + SX1262) — revisione gen 2027 |
+| `firmware/gateway/` | Firmware gateway (LilyGO T-Beam V1.1): LoRa RX, GPS, IMU, Wi-Fi, coda offline, HTTPS |
 | `firmware/tools/` | `setup-toolchain.sh`, `build.sh`, `test-variants.sh` (toolchain locale in `.toolchain/`) |
 | `server/` | Backend FastAPI + SQLite WAL, API, dashboard (Jinja2 + HTMX + Chart.js + Leaflet), CLI, test |
 | `tools/simulate_gateway.py` | Simulatore di gateway: provvede dati realistici e scenari (allagamento, deriva, inclinazione…) |
@@ -58,7 +61,11 @@ firmware/tools/build.sh node --upload /dev/cu.usbserial-XXXX    # con la scheda 
 
 Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pin; la tabella per i tre nodi è in `docs/ASSEMBLAGGIO.md` §5.1) e il gateway in `firmware/gateway/gateway-secret.h` (Wi-Fi, URL, token).
 
+> **Nodo RAK4630 (gen 2027).** Il firmware è in `firmware/node-rak/` e richiede il **core Arduino RAKwireless** (nRF52840) + RadioLib. I pin SX1262 (`P1_10`/`P1_15`/`P1_06`/`P1_14`) e I2C (`P0_13`/`P0_14`) sono già nel `config.h`, confermati dal datasheet RAK4630; i pin base-board-dipendenti (power sensori, ADC batteria, GPIO galleggianti/DS18B20) restano da verificare sull'hardware. Build con arduino-cli/PlatformIO per RAK4630; test a banco (sonno µA, risveglio, portata LoRa) dopo l'acquisto.
+
 ## Hardware: lista della spesa, scatole stampate, assemblaggio
+
+> **Gen 2027 (RAK4630):** la BOM di produzione è `docs/BOM-PRODUZIONE.md`; la lista spesa interattiva è `docs/SPESA-LISTA.html` (pubblicata su [sealink.dev/lista-spesa](https://sealink.dev/lista-spesa/)) con link verificati per RAK Store / LilyGO / distributori. I file `LISTA_SPESA.*` e `SPESA-*` qui sotto appartengono alla **generazione HTCC-AB01**.
 
 * `docs/LISTA_SPESA.html` — la lista della spesa **interattiva**: caselle da spuntare salvate nel browser, totali, filtri (Fase 1, facoltativi), anteprime dei pezzi da stampare e per ogni voce il **link al prodotto esatto** con il grado di verifica (scheda controllata ✓ / visto nei risultati ~). È generata da `tools/build_lista_spesa_html.py`, che contiene anche i prezzi.
 * `docs/LISTA_SPESA.md` — la stessa lista in forma tabellare: quantità, specifiche esatte e note di revisione (i prezzi veri sono nell'HTML: con i prodotti collegati il nucleo viene ≈ 770 €, gli attrezzi ≈ 400 € se mancano).
@@ -83,12 +90,14 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 | Protocollo | ✅ test incrociati C++ ↔ Python su vettori dorati | — |
 | Server | ✅ 40 test + simulatore end-to-end + browser (desktop/mobile) | backup automatici, downsample orario per storico > 1 anno |
 | Dashboard | ✅ verificata in browser | refresh mappa live, PWA/notifiche push |
-| Firmware nodo | ✅ compila per HTCC-AB01 V2 (default e tutti i sensori) | **test a banco** (docs/CABLAGGIO.md §4): µA di sonno, risveglio GPIO, portata LoRa |
+| Firmware nodo | ✅ HTCC-AB01 V2 compila (gen. precedente); 🔄 **RAK4630** (`firmware/node-rak/`) pin SX1262/I2C confermati dal datasheet | **test a banco RAK4630** (sonno µA, risveglio GPIO, portata LoRa) dopo l'hardware; completamento pin base-board |
 | Contenitori STL | ✅ 11 pezzi: solidi chiusi, un corpo, ~80 punti di controllo, sezioni verificate | **stampa del collaudo fori**, poi i pezzi; misura di teste e dadi dei pressacavi reali |
 | Firmware gateway | ✅ compila per T-Beam V1.2 | **test a banco**: I2C PMU (AXP2101)/LIS3DH, fix GPS, coda offline, 30 giorni in barca (Fase 5) |
 | LTE (SIM7080G) | ⏳ non incluso | fase 2: trasporto alternativo con intervallo di uplink più lungo |
 
 ### Correzioni al piano Gemini applicate
+
+> _Storico della generazione HTCC-AB01 / T-Beam V1.2 — superseded dalla revisione RAK4630 (gen 2027); tenuto per riferimento._
 - T-Beam V1.2: pin **BUSY = 32** (non 26).
 - T-Beam V1.2: il gestore di energia dei V1.2 venduti dal 2022 è l'**AXP2101** (I2C 0x34), non l'IP5306 dei primi lotti (0x75). Il firmware riconosce entrambi e legge tensione e stato di carica della 18650 da ciascuno.
 - HTCC-AB01 V2: **Heltec ha dismesso la serie CubeCell** (ASR6502 fuori produzione). Firmware e contenitori restano misurati su questa scheda: le scorte si trovano su AliExpress; cambiarla significa rifare millefori, case e firmware del nodo.
