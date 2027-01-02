@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from .. import alerts, codec, db, security, services
+from .. import alerts, codec, db, firmware, security, services
 from ..security import get_db, get_settings
 from ..thresholds import EDITABLE_FIELDS
 from .auth import render
@@ -59,6 +59,7 @@ def _dashboard_context(request: Request, ctx: security.BoatContext, conn) -> dic
         "events": services.events(conn, ctx.boat["id"], 30),
         "cams": request.app.state.cams_poller.view(ctx.boat["id"]),
         "go2rtc_url": request.app.state.settings.go2rtc_url,
+        "firmware_manifest": firmware.load_manifest(get_settings(request).firmware_dir),
         "series": series,
         "chart_json": db.dumps({"boat_id": state["id"], "series": series, "default": default_index}),
         "map_json": db.dumps(
@@ -184,6 +185,31 @@ def ack_alert(
 def ack_all(request: Request, ctx: security.BoatContext = Depends(security.ack_alerts), conn=Depends(get_db)):
     alerts.acknowledge_all(conn, ctx.boat["id"], ctx.user.id)
     return _ack_response(request, ctx.boat["id"], ctx, conn)
+
+
+# ---------------------------------------------------------------- firmware OTA
+
+
+@router.post("/boats/{boat_id}/firmware")
+async def post_firmware(
+    boat_id: int,
+    request: Request,
+    ctx: security.BoatContext = Depends(security.edit_settings),
+    conn=Depends(get_db),
+):
+    """Uploads a gateway firmware release (bin + version); the OTA manifest repoints."""
+    form = await request.form()
+    version = str(form.get("version") or "").strip()
+    upload = form.get("file")
+    read = getattr(upload, "read", None)
+    if read is None:
+        raise HTTPException(400, "file mancante")
+    blob = await read()
+    try:
+        firmware.save_release(get_settings(request).firmware_dir, version, blob)
+    except firmware.FirmwareError as exc:
+        raise HTTPException(422, str(exc))
+    return RedirectResponse(f"/boats/{ctx.boat['id']}", status_code=303)
 
 
 # ---------------------------------------------------------------- settings

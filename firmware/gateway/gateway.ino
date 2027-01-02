@@ -11,6 +11,8 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
+#include <Update.h>
+#include <mbedtls/sha256.h>
 #include <LittleFS.h>
 #include <esp_timer.h>
 #include <esp_task_wdt.h>
@@ -603,6 +605,149 @@ void setup() {
   LOG("gateway up: radio=%d imu=%d pmu=%d\n", radioOk, imuOk, pmuOk);
 }
 
+// ------------------------------------------------------------------------ OTA
+// The gateway is the only device with internet access, so firmware releases
+// ship from the server: poll the OTA manifest (Bearer token, like ingest),
+// stream the bin into the idle app slot (partitions.csv keeps two slots +
+// 1 MB backlog), verify sha256 over the wire, then reboot into it. A failed
+// download never touches the running slot: the old firmware keeps ingesting
+// until a good one lands.
+#define OTA_CHUNK 4096
+static uint32_t nextOtaMs = OTA_FIRST_CHECK_MS;
+
+static const char* otaFindNum(const char* json, const char* key) {
+  char pat[24];
+  snprintf(pat, sizeof pat, "\"%s\":", key);
+  const char* s = strstr(json, pat);
+  return s ? s + strlen(pat) : nullptr;
+}
+
+static bool otaParseStr(const char* json, const char* key, char* out, size_t cap) {
+  char pat[32];
+  snprintf(pat, sizeof pat, "\"%s\":\"", key);
+  const char* s = strstr(json, pat);
+  if (!s) return false;
+  s += strlen(pat);
+  size_t i = 0;
+  while (*s && *s != '"' && i + 1 < cap) out[i++] = *s++;
+  out[i] = 0;
+  return i > 0;
+}
+
+// -1 transport/parse error, 0 already up to date, 1 release available.
+static int otaFetch(char version[32], uint32_t* size, char sha[65], char url[128]) {
+  HTTPClient http;
+  http.setReuse(true);
+  if (!http.begin(tlsClient, String(SERVER_URL) + "/api/v1/firmware/manifest")) return -1;
+  http.addHeader(F("Authorization"), String(F("Bearer ")) + GATEWAY_TOKEN);
+  http.addHeader(F("X-Gateway-Firmware"), F(FIRMWARE_VERSION));
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  int code = http.GET();
+  String body = (code == 200) ? http.getString() : String();
+  http.end();
+  if (code != 200) {
+    LOG("OTA: manifest HTTP %d\n", code);
+    return -1;
+  }
+  if (body.indexOf(F("\"update_available\":true")) < 0) return 0;
+  const char* n = otaFindNum(body.c_str(), "size");
+  if (!n) return -1;
+  *size = (uint32_t)strtoul(n, nullptr, 10);
+  if (!otaParseStr(body.c_str(), "version", version, 32)) return -1;
+  if (!otaParseStr(body.c_str(), "sha256", sha, 65)) return -1;
+  if (!otaParseStr(body.c_str(), "url", url, 128)) return -1;
+  return 1;
+}
+
+static bool otaDownload(const char* url, uint32_t expectSize, const char* expectSha) {
+  if (!expectSize) return false;
+  HTTPClient http;
+  http.setReuse(true);
+  if (!http.begin(tlsClient, url)) {
+    LOG("OTA: download begin failed\n");
+    return false;
+  }
+  http.addHeader(F("Authorization"), String(F("Bearer ")) + GATEWAY_TOKEN);
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  if (http.GET() != 200) {
+    LOG("OTA: download HTTP error\n");
+    http.end();
+    return false;
+  }
+  WiFiClient* stream = http.getStreamPtr();
+  mbedtls_sha256_context shaCtx;
+  mbedtls_sha256_starts(&shaCtx, 0);
+  static uint8_t buf[OTA_CHUNK];
+  uint32_t total = 0, lastLog = 0;
+  bool ok = Update.begin(expectSize, U_FLASH);
+  if (!ok) LOG("OTA: Update.begin failed (%d)\n", Update.getError());
+  uint32_t deadline = millis() + OTA_TRANSFER_MS;
+  while (ok && total < expectSize) {
+    esp_task_wdt_reset();  // a transfer can outlive the telemetry loop
+    size_t avail = stream->available();
+    if (avail) {
+      size_t n = stream->readBytes(buf, avail < sizeof buf ? avail : sizeof buf);
+      if (n && Update.write(buf, n) == n) {
+        mbedtls_sha256_update(&shaCtx, buf, n);
+        total += n;
+        if (total - lastLog >= 200000) {
+          lastLog = total;
+          LOG("OTA: %u/%u bytes\n", (unsigned)total, (unsigned)expectSize);
+        }
+      } else {
+        ok = false;
+        break;
+      }
+    } else if (!stream->connected()) {
+      ok = false;  // server closed the body early
+      break;
+    } else if ((int32_t)(millis() - deadline) >= 0) {
+      ok = false;  // stalled transfer
+      break;
+    }
+  }
+  uint8_t digest[32];
+  mbedtls_sha256_finish(&shaCtx, digest);
+  char got[65];
+  for (int i = 0; i < 32; i++) snprintf(got + i * 2, 3, "%02x", digest[i]);
+  char want[65];
+  for (int i = 0; expectSha[i] && i < 64; i++) want[i] = tolower((unsigned char)expectSha[i]);
+  want[64] = 0;
+  bool hashOk = memcmp(got, want, 64) == 0;
+  if (!hashOk || total != expectSize) LOG("OTA: verify failed (hash %d, %u/%u B)\n", hashOk, (unsigned)total, (unsigned)expectSize);
+  ok = ok && total == expectSize && hashOk;
+  if (ok) {
+    if (!Update.end(true)) {
+      LOG("OTA: Update.end failed\n");
+      ok = false;
+    }
+  } else {
+    Update.abort();
+  }
+  http.end();
+  return ok;
+}
+
+static void checkForUpdate() {
+  if (!online()) return;
+  char version[32], sha[65], url[128];
+  uint32_t size = 0;
+  int r = otaFetch(version, &size, sha, url);
+  if (r < 0) return;
+  if (r == 0) {
+    LOG("OTA: up to date (%s)\n", FIRMWARE_VERSION);
+    return;
+  }
+  LOG("OTA: release %s (%u B), downloading\n", version, (unsigned)size);
+  String full = String(SERVER_URL) + url;
+  if (otaDownload(full.c_str(), size, sha)) {
+    LOG("OTA: written, rebooting into %s\n", version);
+    delay(200);
+    ESP.restart();
+  }
+  LOG("OTA: download failed, retrying later\n");
+}
+
 // ---------------------------------------------------------------------- loop
 void loop() {
   esp_task_wdt_reset();
@@ -622,6 +767,10 @@ void loop() {
     queueOwnTelemetry(kMsgPeriodic);
   }
   handleUplink(now);
+  if ((int32_t)(now - nextOtaMs) >= 0) {
+    nextOtaMs = now + OTA_RETRY_MS;
+    checkForUpdate();
+  }
   handleLed(now);
   delay(2);
 }

@@ -44,10 +44,10 @@ build() { # name fqbn sketch
   if [[ -n "$UPLOAD_PORT" ]]; then
     "$CLI" compile --upload --port "$UPLOAD_PORT" --fqbn "$2" "$ROOT/firmware/$3"
   elif [[ "$3" == "gateway" ]]; then
-    # The t-beam board definition has no partition menu: switch to no_ota here,
-    # which gives a 2 MB app and a 2 MB LittleFS for the offline backlog.
+    # OTA layout comes from firmware/gateway/partitions.csv (two app slots +
+    # 1 MB LittleFS backlog); the ESP32 core picks it up from the sketch dir.
     "$CLI" compile --warnings default --fqbn "$2" \
-      --build-property "build.partitions=no_ota" --build-property "upload.maximum_size=2097152" \
+      --build-property "upload.maximum_size=1507328" \
       "$ROOT/firmware/$3"
   else
     "$CLI" compile --warnings default --fqbn "$2" "$ROOT/firmware/$3"

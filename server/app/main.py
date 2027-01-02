@@ -127,4 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api.router)
     app.include_router(pages.router)
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+    # Gateway firmware release bins are public artifacts (open hardware); the
+    # directory may not exist yet, so check_dir is off.
+    app.mount("/firmware", StaticFiles(directory=str(app.state.settings.firmware_dir), check_dir=False), name="firmware")
     return app

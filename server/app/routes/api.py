@@ -7,12 +7,18 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 
-from .. import alerts, db, ingest, security, services
+from .. import alerts, db, firmware, ingest, security, services
 from ..codec import BATCH_MAX_LEN, ProtocolError
 from ..security import get_db, get_settings
 from ..schemas import AnchorIn, GatewayIn, MemberIn, MemberUpdateIn, NodeNameIn, ProfileIn
 
 router = APIRouter(prefix="/api/v1")
+
+
+@router.get("/firmware/manifest")
+def firmware_manifest(request: Request, gateway: sqlite3.Row = Depends(security.device_boat)):
+    """OTA manifest for the calling gateway (Bearer token, like ingest)."""
+    return firmware.manifest_response(get_settings(request).firmware_dir, gateway["firmware"] or "")
 
 MAX_BODY = BATCH_MAX_LEN + 64
 MAX_WINDOW_S = 400 * 86400

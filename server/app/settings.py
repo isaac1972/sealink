@@ -33,11 +33,17 @@ class Settings:
     email_from: str = "sealink@localhost"
     cams_interval: int = 60
     go2rtc_url: str = ""
+    firmware_dir_override: Path | None = None
     extra: dict[str, str] = field(default_factory=dict)
 
     @property
     def db_path(self) -> Path:
         return self.data_dir / "sealink.db"
+
+    @property
+    def firmware_dir(self) -> Path:
+        """Release store for gateway OTA bins (SEALINK_FIRMWARE_DIR)."""
+        return (self.firmware_dir_override or (self.data_dir / "firmware")).resolve()
 
     @property
     def origin(self) -> str:
@@ -58,6 +64,9 @@ class Settings:
             smtp_url=os.environ.get("SEALINK_SMTP_URL", ""),
             email_from=os.environ.get("SEALINK_EMAIL_FROM", "sealink@localhost"),
             cams_interval=_int("SEALINK_CAMS_INTERVAL", 60),
+            firmware_dir_override=(
+                Path(raw) if (raw := os.environ.get("SEALINK_FIRMWARE_DIR", "")) else None
+            ),
             go2rtc_url=os.environ.get("SEALINK_GO2RTC_URL", ""),
         )
 

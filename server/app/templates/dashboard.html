@@ -76,6 +76,29 @@
       <div class="card-head"><h2><span class="icon">ℹ️</span> Stato di salute</h2></div>
       {% include "_health.html" %}
     </div>
+    {% set can_firmware = ctx.role in ['owner', 'admin', 'mechanic'] %}
+    <div class="card">
+      <div class="card-head"><h2><span class="icon">📦</span> Firmware OTA</h2>
+        {% if firmware_manifest and firmware_manifest.version != state.gateway.firmware %}<span class="badge badge-warn">aggiornamento disponibile</span>
+        {% else %}<span class="badge badge-ok">aggiornato</span>{% endif %}
+      </div>
+      <div class="kv"><span>Gateway installato</span><span><strong>{{ state.gateway.firmware or '—' }}</strong></span></div>
+      <div class="kv"><span>Release disponibile</span><span>{{ firmware_manifest.version if firmware_manifest else 'nessuna' }}{% if firmware_manifest %} · {{ firmware_manifest.size }} B{% endif %}</span></div>
+      <p class="small muted">Il gateway si aggiorna da solo via Wi-Fi quando il server ha una release più recente (coda offline da 1 MB intatta).</p>
+      {% if can_firmware %}
+      <form method="post" action="/boats/{{ state.id }}/firmware" enctype="multipart/form-data">
+        <div class="field">
+          <label for="fw-version">Nuova release</label>
+          <input type="text" id="fw-version" name="version" placeholder="gw-1.1.0" required>
+        </div>
+        <div class="field">
+          <label for="fw-file">Binario .bin</label>
+          <input type="file" id="fw-file" name="file" accept=".bin" required>
+        </div>
+        <button class="btn" type="submit">Pubblica release</button>
+      </form>
+      {% endif %}
+    </div>
   </div>
 </div>
 

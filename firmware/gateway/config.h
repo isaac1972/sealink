@@ -6,7 +6,15 @@
 
 #include "gateway-secret.h"  // WIFI_SSID, WIFI_PASSWORD, SERVER_URL, GATEWAY_TOKEN
 
-#define FIRMWARE_VERSION "gw-1.0.0"
+#define FIRMWARE_VERSION "gw-1.1.0"
+
+// --------------------------------------------------------------------- OTA
+// The gateway polls the server OTA manifest and installs new releases over
+// the air (see gateway.ino §OTA). Partitions: firmware/gateway/partitions.csv
+// keeps two app slots + a 1 MB LittleFS backlog.
+#define OTA_FIRST_CHECK_MS (60UL * 1000UL)
+#define OTA_RETRY_MS (15UL * 60UL * 1000UL)
+#define OTA_TRANSFER_MS (10UL * 60UL * 1000UL)
 
 // ------------------------------------------------------------------- radio
 #define RADIO_FREQ_MHZ 869.525f

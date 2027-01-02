@@ -55,7 +55,7 @@ In produzione: `cp .env.example .env` → `docker compose up -d --build`, vedi `
 firmware/tools/setup-toolchain.sh        # arduino-cli + core ESP32 2.0.17 + CubeCell 1.6.0 + librerie, tutto in .toolchain/
 firmware/tools/build.sh node             # nodo HTCC-AB01 V2 (CubeCell-Board-V2): 52,9 KB (40% flash) con la configurazione di default
 firmware/tools/build.sh node --board CubeCell-Board   # solo per la prima revisione della HTCC-AB01 (micro-USB)
-firmware/tools/build.sh gateway          # gateway T-Beam V1.2: 1,04 MB su 2 MB (partizione no_ota, 2 MB per la coda offline)
+firmware/tools/build.sh gateway          # gateway T-Beam V1.2: 1,05 MB su slot OTA 1,44 MB (partizioni custom: 2 slot app + 1 MB coda offline, vedi docs/OTA.md)
 firmware/tools/build.sh node --upload /dev/cu.usbserial-XXXX    # con la scheda collegata in USB
 ```
 
@@ -77,7 +77,7 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 
 **Nodo** — deep sleep (RAM mantenuta), heartbeat ogni 15 min, risveglio immediato dai galleggianti (o polling ogni 5 min come ripiego), letture SHT31/DS18B20/INA219/partitore, batteria propria, capability riportate al server, pacchetti binari 10–59 byte con CRC-8.
 
-**Gateway** — ricezione LoRa con RSSI/SNR, GPS (posizione, satelliti), inclinazione LIS3DH con baseline e debounce, batteria tampone via PMU (AXP2101 o IP5306), orologio da NTP → GPS → server, coda in RAM + backlog su LittleFS sopravvive ai riavvii, batch HTTPS con TLS verificato (ISRG Root X1 pinato) e keep-alive, watchdog, invio immediato per eventi/allarmi.
+**Gateway** — ricezione LoRa con RSSI/SNR, GPS (posizione, satelliti), inclinazione LIS3DH con baseline e debounce, batteria tampone via PMU (AXP2101 o IP5306), orologio da NTP → GPS → server, coda in RAM + backlog su LittleFS sopravvive ai riavvii, batch HTTPS con TLS verificato (ISRG Root X1 pinato) e keep-alive, watchdog, invio immediato per eventi/allarmi, **aggiornamento firmware OTA** dal server (manifest + slot inattivo + verifica SHA-256: [docs/OTA.md](docs/OTA.md)).
 
 **Server** — ingest autenticato con token (hash SHA-256, revocabile), de-duplicazione `(nodo, boot, seq, ts)`, risoluzione dei timestamp (orologio / uptime / ora server), punto di rugiada calcolato lato server, registro eventi (riavvii, avvii pompa), 16 regole di allarme con profili **Porto / Navigazione / Rimessaggio**, antifalso-positivo (posizione e inclinazione richiedono 2 campioni consecutivi), cooldown per severità, escalation, conferma, coda notifiche persistente con backoff (Telegram, SMTP), watchdog offline (un gateway morto produce un solo allarme, non uno per nodo), ruoli proprietario/skipper/meccanico/ospite, storico con bucketing automatico, retention.
 
@@ -88,11 +88,11 @@ Configura ogni nodo in `firmware/node/config.h` (`NODE_ID`, sensori presenti, pi
 | Componente | Verificato | Da fare |
 |---|---|---|
 | Protocollo | ✅ test incrociati C++ ↔ Python su vettori dorati | — |
-| Server | ✅ 40 test + simulatore end-to-end + browser (desktop/mobile) | backup automatici, downsample orario per storico > 1 anno |
+| Server | ✅ 50 test + simulatore end-to-end + browser (desktop/mobile) | backup automatici, downsample orario per storico > 1 anno |
 | Dashboard | ✅ verificata in browser | refresh mappa live, PWA/notifiche push |
 | Firmware nodo | ✅ HTCC-AB01 V2 compila (gen. precedente); 🔄 **RAK4630** (`firmware/node-rak/`) pin SX1262/I2C confermati dal datasheet | **test a banco RAK4630** (sonno µA, risveglio GPIO, portata LoRa) dopo l'hardware; completamento pin base-board |
 | Contenitori STL | ✅ 11 pezzi: solidi chiusi, un corpo, ~80 punti di controllo, sezioni verificate | **stampa del collaudo fori**, poi i pezzi; misura di teste e dadi dei pressacavi reali |
-| Firmware gateway | ✅ compila per T-Beam V1.2 | **test a banco**: I2C PMU (AXP2101)/LIS3DH, fix GPS, coda offline, 30 giorni in barca (Fase 5) |
+| Firmware gateway | ✅ compila per T-Beam V1.2; OTA implementata (manifest, slot, SHA-256) | **test a banco**: I2C PMU (AXP2101)/LIS3DH, fix GPS, coda offline, download OTA reale, 30 giorni in barca (Fase 5) |
 | LTE (SIM7080G) | ⏳ non incluso | fase 2: trasporto alternativo con intervallo di uplink più lungo |
 
 ### Correzioni al piano Gemini applicate
