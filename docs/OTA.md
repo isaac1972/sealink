@@ -29,8 +29,9 @@ chiuso (trasmettono letture) e restano aggiornabili solo via USB in officina.
 - **Dashboard** (ruoli owner/meccanico): card **Firmware OTA** → versione + file
   `.bin` → `POST /boats/{id}/firmware`. Il manifest ripunta alla nuova release;
   i gateway la vedono al prossimo ciclo di poll.
-- Gateway già in campo con firmware **pre-OTA**: la prima release va flashata via
-  USB; da `gw-1.1.0` in poi tutti gli aggiornamenti sono OTA.
+- La **prima flashità di ogni gateway** (assemblaggio/fabbricazione) è via USB,
+  come qualsiasi scheda nuova. Non essendoci hardware in campo senza OTA, dal
+  primo pezzo in poi tutti gli aggiornamenti successivi arrivano via aria.
 
 ## Garanzie e limiti
 
